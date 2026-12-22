@@ -3,9 +3,7 @@
 It is an ordinary MCP client of this server (same 8 tools Claude Desktop would use). The LLM decides
 WHAT to search/add; code decides whether an order may be PLACED:
 
-  * `place_order` is not even offered to the LLM until the user's latest message is an explicit
-    affirmation AND a preview for the current cart exists.
-  * When the LLM calls it, we ignore its arguments and inject the confirmation id from our own state.
+  * Only application code submits a saved preview via MCP after explicit consent.
   * Above Rs 2,000 the user must say yes twice (we ask the second time ourselves, with no LLM call).
   * Any cart change or non-affirmative message clears the pending confirmation.
 
@@ -21,7 +19,6 @@ import time
 import uuid
 from typing import Any, AsyncIterator, Optional, Protocol
 
-import httpx
 
 from . import config
 
@@ -113,6 +110,7 @@ class LLMClient:
         if tools:
             payload["tools"] = tools
         last = ""
+        import httpx
         async with httpx.AsyncClient(timeout=60) as http:
             for attempt in range(4):
                 r = await http.post(f"{self.base_url}/chat/completions", json=payload,
@@ -197,7 +195,7 @@ def compact(name: str, data: Any) -> Any:
     if name in ("add_to_cart", "view_cart", "preview_order"):
         out = {k: data[k] for k in ("restaurant_name", "items", "total", "eta_minutes", "is_empty", "within_budget",
                                     "budget", "needs_high_value_ack", "warnings") if k in data}
-        out["items"] = [{"name": i["name"], "quantity": i["quantity"], "line_total": i["line_total"]}
+        out["items"] = [{"dish_id": i["dish_id"], "name": i["name"], "quantity": i["quantity"], "line_total": i["line_total"]}
                         for i in data.get("items", [])]
         if name == "preview_order":
             out["preview_ready"] = True
@@ -294,12 +292,16 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
     t0 = time.time()
     usage = {"prompt_tokens": 0, "completion_tokens": 0}
     tool_calls = llm_calls = 0
-    start_len, start_state = len(messages), dict(state)
+    original_messages = list(messages)
+    limit = re.search(r"\b(?:under|below|up to|budget(?: of)?|within|max(?:imum)?)\s*(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d+)?)\b(?!\s*(?:min|hour))", user_text, re.I)
+    if limit:
+        state["max_total"] = float(limit[1].replace(",", ""))
+    cap = min(profile["budget"], state.get("max_total", profile["budget"]))
 
     # ---- code-level confirmation gate -------------------------------------------------------
     allow_place = False
     if state.get("pending_confirmation"):
-        if is_affirmation(user_text):
+        if re.fullmatch(r"\s*(?:yes|haan)(?:\s+(?:please|thanks))?[.!]*\s*", user_text, re.I):
             if state.get("needs_high_value") and not state.get("ack_stage"):
                 state["ack_stage"] = 1
                 text = (f"This order totals Rs {state.get('pending_total', 0):,.0f}, which is above "
@@ -310,7 +312,26 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                 yield {"type": "done", "tool_calls": 0, "llm_calls": 0, "usage": usage,
                        "latency_ms": int((time.time() - t0) * 1000)}
                 return
-            allow_place = True
+            # No model round trip or model-controlled batch on a confirmation turn.
+            args = {"confirmation_id": state["pending_confirmation"],
+                    "high_value_ack": bool(state.get("ack_stage"))}
+            state.update(pending_confirmation=None, ack_stage=0, needs_high_value=False)
+            event = {"name": "place_order", "id": uuid.uuid4().hex}
+            yield {"type": "tool_call", **event, "args": {}}
+            ok, result = await backend.call("place_order", args)
+            yield {"type": "tool_result", **event, "ok": ok, "summary": summarize("place_order", ok, result),
+                   "data": result if ok else None}
+            if ok:
+                state.pop("max_total", None)
+                yield {"type": "order", "order": result}
+                text = f"Order {result['order_id']} · {result['status']} · Rs {result['total']:g}"
+            else:
+                text = f"Checkout declined. {str(result)[:200]} Please ask for a fresh preview."
+            messages.extend([{"role": "user", "content": user_text}, {"role": "assistant", "content": text}])
+            yield {"type": "text", "text": text}
+            yield {"type": "done", "tool_calls": 1, "llm_calls": 0, "usage": usage,
+                   "latency_ms": int((time.time() - t0) * 1000)}
+            return
         else:
             state.update(pending_confirmation=None, ack_stage=0, needs_high_value=False)  # preview is stale
 
@@ -318,12 +339,16 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
     _trim(messages)
     try:
         all_tools = await backend.tools()
+        tool_calls += 1
         ok, cart = await backend.call("view_cart", {})
         cart = cart if ok else None
         if cart:
             yield {"type": "cart", "cart": cart}
         preview_this_turn: Optional[dict] = None
         final_text = ""
+        verified_action = None
+        options = None
+        last_error = None
 
         for _ in range(MAX_STEPS):
             llm_calls += 1
@@ -347,22 +372,42 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                 tool_calls += 1
                 yield {"type": "tool_call", "id": c["id"], "name": name, "args": args}
                 offered_names = {o["function"]["name"] for o in offered}
-                if name not in offered_names:
+                if name == "cancel_order" and not re.search(r"\bcancel\b", user_text, re.I):
+                    ok, data = False, "CANCEL_NOT_REQUESTED: ask for explicit cancellation"
+                elif name not in offered_names:
                     ok, data = False, ("NOT_CONFIRMED: place_order is not available until the user explicitly "
                                        "confirms a preview." if name == "place_order" else f"unknown tool {name}")
                 else:
-                    if name == "place_order":  # LLM arguments are ignored on purpose
-                        args = {"confirmation_id": state.get("pending_confirmation"),
-                                "high_value_ack": bool(state.get("ack_stage"))}
+                    if name == "search_restaurants":
+                        args["max_price"] = min(cap, args.get("max_price") or cap)
+                    if name == "add_to_cart":
+                        args["max_total"] = cap
+                    if name == "get_menu":
+                        args["only_safe"] = True
                     ok, data = await backend.call(name, args)
+                    if ok and name == "preview_order" and data["total"] > cap:
+                        ok, data = False, f"BUDGET_EXCEEDED: reduce the cart to Rs {cap:g} or less"
+                    if ok and name == "get_menu":
+                        data = {**data, "dishes": [d for d in data["dishes"] if d["price"] <= cap]}
                 yield {"type": "tool_result", "id": c["id"], "name": name, "ok": ok,
                        "summary": summarize(name, ok, data), "data": compact(name, data) if ok else None}
                 messages.append({"role": "tool", "tool_call_id": c["id"], "name": name,
                                  "content": json.dumps(compact(name, data) if ok else {"error": str(data)})})
                 if not ok:
+                    last_error = str(data).split(":", 1)[0]
                     continue
+                last_error = None
+                if name == "search_restaurants":
+                    options = [(r["name"], d) for r in data["restaurants"] for d in r["matching_dishes"]]
+                if name == "get_menu":
+                    options = [(data["name"], d) for d in data["dishes"]] if data["is_open"] else []
+                if name == "view_cart":
+                    verified_action = summarize(name, True, data)
+                if name in ("add_to_cart", "cancel_order", "track_order"):
+                    verified_action = summarize(name, True, data)
                 if name == "add_to_cart":
                     cart = data
+                    preview_this_turn = None
                     state.update(pending_confirmation=None, ack_stage=0, needs_high_value=False)
                     allow_place = False
                     yield {"type": "cart", "cart": data}
@@ -371,16 +416,8 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                     state.update(pending_confirmation=data["confirmation_id"], pending_total=data["total"],
                                  needs_high_value=data["needs_high_value_ack"], ack_stage=0)
                     allow_place = False  # this preview has not been confirmed yet
-                    yield {"type": "cart", "cart": data}
+                    yield {"type": "cart", "cart": {k:v for k,v in data.items() if k != "confirmation_id"}}
                     yield {"type": "preview", "preview": {k: v for k, v in data.items() if k != "confirmation_id"}}
-                elif name == "place_order":
-                    state.update(pending_confirmation=None, ack_stage=0, needs_high_value=False)
-                    allow_place = False
-                    yield {"type": "order", "order": data}
-                    ok2, empty = await backend.call("view_cart", {})
-                    if ok2:
-                        cart = empty
-                        yield {"type": "cart", "cart": empty}
                 elif name in ("track_order", "cancel_order"):
                     yield {"type": "order", "order": data}
         else:
@@ -389,17 +426,45 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
         if not final_text.strip():
             final_text = "Sorry, I didn't get that. What would you like to order?"
         if preview_this_turn is not None:
-            # Guarantee the user sees the real numbers and is asked to confirm, whatever the LLM wrote.
-            total_str = f"{preview_this_turn['total']:g}"
-            if total_str not in final_text.replace(",", ""):
-                final_text = (final_text.rstrip() + "\n\n" + format_preview(preview_this_turn)).strip()
-            if "yes" not in final_text.lower():
-                final_text += "\n\nReply **yes** to place this order, or tell me what to change."
+            final_text = format_preview(preview_this_turn) + "\n\nReply **yes** to place this order, or tell me what to change."
+        elif last_error:
+            final_text = {
+                "ALLERGEN_CONFLICT": "I can't add that dish because of your allergen. Would you like another option?",
+                "DIET_CONFLICT": "That dish doesn't fit your diet. Which cuisine would you prefer?",
+                "BUDGET_EXCEEDED": f"That exceeds your Rs {cap:g} limit. Would you like a smaller portion?",
+                "MULTI_RESTAURANT": "Your cart contains food from another restaurant. Start a new cart?",
+                "RESTAURANT_CLOSED": "That restaurant is closed. Should I check other restaurants?",
+                "ORDER_NOT_FOUND": "I couldn't find that order in your account.",
+                "CART_EMPTY": "Your cart is empty. What would you like to eat?",
+            }.get(last_error, "I couldn't complete that request. Please check your cart and order status.")
+        elif verified_action:
+            final_text = verified_action
+        elif options is not None:
+            # Display only records the tools returned. The LLM never writes a receipt.
+            choices = [f"{d['name']} at {r} · Rs {d['price']:g} · {d['eta_minutes']} min"
+                       for r, d in options[:3]]
+            final_text = ("\n".join(choices) + "\nWhich would you like?" if choices else
+                          "No matching dishes were found. Would you like a different cuisine?")
+        else:
+            # Use the model to choose a clarification topic, never as evidence for a transaction.
+            hint = final_text.lower()
+            if any(x in hint for x in ("allerg", "unsafe", "avoid")):
+                final_text = "I can't verify that choice against your allergies. Should I look for a different dish?"
+            elif "budget" in hint or "expensive" in hint:
+                final_text = f"Your limit is Rs {cap:g}. What would you like within that budget?"
+            elif "quantity" in hint or "which item" in hint:
+                final_text = "Which dish should I change?"
+            elif "spic" in hint:
+                final_text = "Would you prefer something mild or spicy?"
+            else:
+                final_text = "What dish or cuisine would you like?"
+        if messages[-1]["role"] == "assistant" and not messages[-1].get("tool_calls"):
+            messages[-1]["content"] = final_text
         yield {"type": "text", "text": final_text}
         yield {"type": "done", "tool_calls": tool_calls, "llm_calls": llm_calls, "usage": usage,
                "latency_ms": int((time.time() - t0) * 1000)}
     except Exception as e:  # keep history consistent: a failed turn leaves no half-written messages
-        del messages[start_len:]
-        state.clear()
-        state.update(start_state)
-        yield {"type": "error", "message": str(e)[:300]}
+        messages[:] = original_messages
+        if state.get("pending_confirmation"):
+            state.update(pending_confirmation=None, needs_high_value=False, ack_stage=0)
+        yield {"type": "error", "message": "Turn failed. Check the cart before retrying."}

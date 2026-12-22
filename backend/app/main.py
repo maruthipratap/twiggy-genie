@@ -3,6 +3,9 @@ from __future__ import annotations
 import json
 from contextlib import asynccontextmanager
 
+from pathlib import Path
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -61,6 +64,15 @@ app.include_router(chat_router)
 @app.get("/health")
 def health():
     return {"ok": True}
+
+
+web = Path(__file__).parent / "web"
+app.mount("/assets", StaticFiles(directory=web), name="assets")
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(web / "index.html")
 
 
 # MCP endpoint at /mcp. Mounted last so the REST routes above win.

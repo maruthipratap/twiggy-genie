@@ -117,7 +117,7 @@ def test_place_order_not_offered_until_user_confirms_and_id_is_injected_by_code(
 
     llm2 = ScriptedLLM([tc("place_order", {"confirmation_id": "cnf_attacker_chosen"}), text("Placed!")])
     ev2 = run(u, msgs, state, "yes", llm2)
-    assert "place_order" in llm2.offered[0]                           # offered only now
+    assert not llm2.offered  # confirmed by code, without consulting the model
     assert len(orders_of(u)) == 1                                     # LLM's bogus id was ignored
     assert state["pending_confirmation"] is None
     assert any(e["type"] == "order" for e in ev2)
@@ -176,6 +176,25 @@ def test_unsafe_dish_never_reaches_cart_through_agent():
         assert core.view_cart(db, u)["is_empty"]
     finally:
         db.close()
+
+
+def test_indirect_agreement_cannot_submit():
+    u = new_user()
+    msgs, state = [], {}
+    run(u, msgs, state, "dosa", ScriptedLLM([tc("add_to_cart", {"dish_id": "d4"}),
+                                            tc("preview_order"), text("ok?")]))
+    run(u, msgs, state, "okay", ScriptedLLM([tc("place_order"), text("Placed!")]))
+    assert not orders_of(u)
+    assert not state["pending_confirmation"]
+
+
+def test_lower_chat_budget_is_applied_before_cart_mutation():
+    u = new_user()
+    events = run(u, [], {}, "dosa under ₹100", ScriptedLLM([
+        tc("add_to_cart", {"dish_id": "d4"}), text("Added!")]))
+    assert any("BUDGET_EXCEEDED" in e.get("summary", "") for e in events)
+    with SessionLocal() as db:
+        assert core.view_cart(db, u)["is_empty"]
 
 
 def test_gemini_thought_signature_is_preserved_in_history():

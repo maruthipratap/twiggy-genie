@@ -101,10 +101,12 @@ def me(u: User = Depends(current_user)):
 
 @router.put("/me")
 def update_me(body: ProfileIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    core.lock_checkout(db, u)
     data = body.model_dump(exclude_unset=True)
     prof = core.normalize_profile(data.pop("diet", None), data.pop("allergens", None), data.pop("budget", None))
     for k, v in {**data, **prof}.items():
         setattr(u, k, v)
+    core.invalidate_previews(db, u)
     db.commit()
     return profile_out(u)
 

@@ -92,10 +92,11 @@ def add_to_cart(
                                "to quantity (0 removes the dish)")] = "add",
     replace_cart: Annotated[bool, Field(description="Only after the user agrees to drop a cart from another "
                                         "restaurant")] = False,
+    max_total: Annotated[Optional[float], Field(ge=0, description="Optional stricter cart limit in INR")] = None,
 ) -> CartOut:
     """Add a dish, change its quantity ('make it two' -> mode=set, quantity=2) or remove it (set, 0).
     Refuses dishes that break the user's allergens or diet, and closed restaurants. One restaurant per cart."""
-    return CartOut(**_run(ctx, core.add_to_cart, dish_id, quantity, mode, replace_cart))
+    return CartOut(**_run(ctx, core.add_to_cart, dish_id, quantity, mode, replace_cart, max_total))
 
 
 @mcp.tool()

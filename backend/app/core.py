@@ -72,7 +72,7 @@ def normalize_profile(diet: Optional[str], allergens: Optional[list], budget: Op
     if allergens is not None:
         out["allergens"] = sorted({a.strip().lower() for a in allergens if a and a.strip()})
     if budget is not None:
-        if budget <= 0:
+        if not math.isfinite(budget) or budget <= 0:
             raise ServiceError("INVALID_PROFILE", "budget must be positive")
         out["budget"] = float(budget)
     return out
@@ -190,7 +190,7 @@ def search_restaurants(db: Session, user: User, *, query=None, cuisine=None, veg
                 continue
             if veg_only and not d.is_veg:
                 continue
-            if max_price is not None and d.price > max_price:
+            if d.price > user.budget or (max_price is not None and d.price > max_price):
                 continue
             if min_spice is not None and d.spice_level < min_spice:
                 continue
@@ -230,7 +230,7 @@ def get_menu(db: Session, user: User, restaurant_id: str, *, only_safe=True) -> 
         if not d.available:
             continue
         v = check_dish(user, d)
-        if only_safe and not v.ok:
+        if only_safe and (not v.ok or d.price > user.budget):
             hidden += 1
             continue
         dishes.append(_dish_dict(d, user, travel, v))
@@ -244,24 +244,38 @@ def get_menu(db: Session, user: User, restaurant_id: str, *, only_safe=True) -> 
 # ---------------------------------------------------------------------------------------------
 
 
-def _get_cart(db: Session, user: User) -> Cart:
+def lock_checkout(db: Session, user: User) -> None:
+    # Serialize edits and checkout for one account, including two distinct previews.
+    if db.get_bind().dialect.name == "sqlite":
+        db.execute(update(User).where(User.id == user.id).values(budget=User.budget))
+    db.refresh(user, with_for_update=True)
+
+
+def enforce_budget(total: float, budget: float) -> None:
+    if not math.isfinite(total) or round(total, 2) > budget:
+        raise ServiceError("BUDGET_EXCEEDED", f"Cart Rs {total:g} exceeds your Rs {budget:g} limit.")
+
+
+def _get_cart(db: Session, user: User, *, create=True) -> Cart:
     cart = db.scalar(select(Cart).where(Cart.user_id == user.id))
     if not cart:
         cart = Cart(user_id=user.id)
-        db.add(cart)
-        db.commit()
+        if create:
+            db.add(cart)
+            db.flush()
     return cart
 
 
 def add_to_cart(db: Session, user: User, dish_id: str, quantity: int = 1, mode: str = "add",
-                replace_cart: bool = False) -> dict:
+                replace_cart: bool = False, max_total: Optional[float] = None) -> dict:
     """mode='add' adds `quantity` more; mode='set' sets the line to `quantity` (0 removes it)."""
     if mode not in ("add", "set"):
         raise ServiceError("INVALID_INPUT", "mode must be 'add' or 'set'")
     if quantity < 0 or quantity > MAX_LINE_QTY:
         raise ServiceError("INVALID_INPUT", f"quantity must be between 0 and {MAX_LINE_QTY}")
+    lock_checkout(db, user)
     dish = db.get(Dish, dish_id)
-    if not dish or not dish.available:
+    if not dish or (not dish.available and not (mode == "set" and quantity == 0)):
         raise ServiceError("DISH_NOT_FOUND", f"dish {dish_id} is not available")
     cart = _get_cart(db, user)
     existing = next((i for i in cart.items if i.dish_id == dish_id), None)
@@ -274,10 +288,21 @@ def add_to_cart(db: Session, user: User, dish_id: str, quantity: int = 1, mode: 
         v = check_dish(user, dish)
         if not v.ok:
             raise ServiceError(v.codes[0], f"'{dish.name}' {'; '.join(v.reasons)}. It was NOT added.")
-        if cart.restaurant_id and cart.restaurant_id != dish.restaurant_id and cart.items:
+        if not quantity:
+            raise ServiceError("INVALID_INPUT", "quantity must be positive to add a dish")
+        switching = cart.restaurant_id and cart.restaurant_id != dish.restaurant_id and cart.items
+        if switching:
             if not replace_cart:
                 raise ServiceError("MULTI_RESTAURANT", "your cart has items from another restaurant. Ask the user "
                                    "whether to start a new cart, then retry with replace_cart=true.")
+        new_qty = quantity + (existing.quantity if existing and mode == "add" else 0)
+        if new_qty > MAX_LINE_QTY:
+            raise ServiceError("INVALID_INPUT", "line quantity exceeds the limit")
+        other_total = 0 if switching else sum(
+            db.get(Dish, i.dish_id).price * i.quantity for i in cart.items if i is not existing)
+        cap = min(user.budget, max_total) if max_total is not None else user.budget
+        enforce_budget(other_total + new_qty * dish.price, cap)
+        if switching:
             cart.items.clear()
             existing = None
         cart.restaurant_id = dish.restaurant_id
@@ -286,19 +311,21 @@ def add_to_cart(db: Session, user: User, dish_id: str, quantity: int = 1, mode: 
         if existing:
             cart.items.remove(existing)
     elif existing:
-        existing.quantity = quantity if mode == "set" else min(existing.quantity + quantity, MAX_LINE_QTY)
+        existing.quantity = new_qty
     else:
         if quantity == 0:
             raise ServiceError("INVALID_INPUT", "quantity must be at least 1 to add a dish")
         cart.items.append(CartItem(dish_id=dish_id, quantity=quantity))
     if not cart.items:
         cart.restaurant_id = None
+    # A later edit that restores identical quantities must still require a new preview.
+    invalidate_previews(db, user)
     db.commit()
     return view_cart(db, user)
 
 
 def view_cart(db: Session, user: User) -> dict:
-    cart = _get_cart(db, user)
+    cart = _get_cart(db, user, create=False)
     lines, subtotal, warnings, prep, rest = [], 0.0, [], 0, None
     for it in cart.items:
         d = db.get(Dish, it.dish_id)
@@ -327,6 +354,11 @@ def view_cart(db: Session, user: User) -> dict:
 # ---------------------------------------------------------------------------------------------
 
 
+def invalidate_previews(db: Session, user: User) -> None:
+    db.execute(update(Confirmation).where(Confirmation.user_id == user.id,
+                                          Confirmation.used_at.is_(None)).values(cart_hash="changed"))
+
+
 def _cart_hash(cart_view: dict) -> str:
     canon = json.dumps([cart_view["restaurant_id"],
                         sorted((i["dish_id"], i["quantity"], i["unit_price"]) for i in cart_view["items"])])
@@ -337,17 +369,21 @@ def _validate_cart_for_order(db: Session, user: User, cv: dict) -> None:
     """Final gate, run at BOTH preview and place time (state can change in between)."""
     if cv["is_empty"]:
         raise ServiceError("CART_EMPTY", "the cart is empty")
+    enforce_budget(cv["total"], user.budget)
     rest = db.get(Restaurant, cv["restaurant_id"])
     if not is_open_now(rest):
         raise ServiceError("RESTAURANT_CLOSED", f"{rest.name} is closed right now")
     for line in cv["items"]:
         d = db.get(Dish, line["dish_id"])
+        if not d.available:
+            raise ServiceError("DISH_NOT_FOUND", "Remove unavailable items before checkout.")
         v = check_dish(user, d)
         if not v.ok:
             raise ServiceError(v.codes[0], f"'{d.name}' {'; '.join(v.reasons)}. Remove it from the cart.")
 
 
 def preview_order(db: Session, user: User) -> dict:
+    lock_checkout(db, user)
     cv = view_cart(db, user)
     _validate_cart_for_order(db, user, cv)
     cid = "cnf_" + secrets.token_hex(8)
@@ -367,13 +403,14 @@ def _aware(t: dt.datetime) -> dt.datetime:
 
 
 def place_order(db: Session, user: User, confirmation_id: str, high_value_ack: bool = False) -> dict:
+    lock_checkout(db, user)
     conf = db.get(Confirmation, confirmation_id or "")
     # Same error for "unknown" and "someone else's" so ids cannot be probed across users.
     if not conf or conf.user_id != user.id:
         raise ServiceError("INVALID_CONFIRMATION", "unknown confirmation id. Call preview_order first.")
     if conf.used_at is not None:
         raise ServiceError("CONFIRMATION_USED", "this confirmation was already used. Call preview_order again.")
-    if _aware(conf.expires_at) < utcnow():
+    if _aware(conf.expires_at) <= utcnow():
         raise ServiceError("CONFIRMATION_EXPIRED", "this confirmation expired. Call preview_order again.")
 
     cv = view_cart(db, user)
@@ -399,6 +436,7 @@ def place_order(db: Session, user: User, confirmation_id: str, high_value_ack: b
                   items=[{"dish_id": i["dish_id"], "name": i["name"], "price": i["unit_price"],
                           "quantity": i["quantity"]} for i in cv["items"]])
     db.add(order)
+    invalidate_previews(db, user)
     cart = _get_cart(db, user)
     cart.items.clear()
     cart.restaurant_id = None

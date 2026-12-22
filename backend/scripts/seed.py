@@ -106,8 +106,20 @@ def main():
 
     init_db()
     db = SessionLocal()
-    db.query(Dish).delete()
-    db.query(Restaurant).delete()
+    if db.query(Dish).first() or db.query(Restaurant).first():
+        raise SystemExit("Catalogue exists. Use scripts.bootstrap to verify or select an empty database.")
+    if any("veg_type" in d for d in dishes):
+        ids = {r["id"] for r in rests}
+        if len(ids) != 120 or len(rests) != 120 or len(dishes) != 3000 or len({d["id"] for d in dishes}) != 3000:
+            raise ValueError("Unexpected official catalogue size or duplicate IDs")
+        for r in rests:
+            if str(r["is_open"]).lower() not in ("true", "false", "0", "1"):
+                raise ValueError("Unknown restaurant availability")
+        for d in dishes:
+            if (d["veg_type"] not in ("veg", "egg", "nonveg") or d["restaurant_id"] not in ids
+                    or not isinstance(d["allergens"], (list, str)) or not float(d["price"]) > 0
+                    or not int(d["prep_minutes"]) > 0):
+                raise ValueError(f"Invalid dish {d['id']}")
     for r in rests:
         loc = r.get("location") or {}
         db.add(Restaurant(
@@ -115,7 +127,7 @@ def main():
             cuisine=",".join(c.lower() for c in as_list(pick(r, "r_cuisine"))),
             city=pick(r, "r_city", ""), lat=float(pick(r, "r_lat", loc.get("lat", 0)) or 0),
             lng=float(pick(r, "r_lng", loc.get("lng", loc.get("lon", 0))) or 0),
-            rating=float(pick(r, "r_rating", 0) or 0), is_open=as_bool(pick(r, "r_open"), True),
+            rating=float(pick(r, "r_rating", 0) or 0), is_open=as_bool(pick(r, "r_open"), False),
             # open_hours is display-only. Orderability is decided by the dataset's is_open flag
             # (the brief: "restaurants with is_open: false must not take orders"), so tests never
             # fail just because they run at 3 AM.

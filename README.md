@@ -1,70 +1,85 @@
 # Twiggy Genie
 
-Order food from any MCP-capable AI assistant (Claude Desktop, Cursor, MCP Inspector) or from Twiggy's own
-web agent, Genie. Three pieces: a commerce backend, a remote MCP server, and the Genie web app.
+Order from the official India AI Open food catalogue through a browser conversation or an authenticated Streamable HTTP MCP client. Orders and delivery are simulated.
 
-**Live:** _TODO deploy URL_  |  **MCP endpoint:** `<live>/mcp`  |  **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
+**Release status** Local development build. Public deployment and full evaluation pending. See [project status](PROJECT_STATUS.md), [architecture](ARCHITECTURE.md) and [walkthrough](WALKTHROUGH.md).
 
-## Quick start (backend)
+## Run in Codespaces
 
-```bash
+Use Python 3.12 and a terminal at the repository root. Set GEMINI_API_KEY as a Codespaces secret for chat. Other checks need no model key. Environment variables are read from the process. A plain .env file is not loaded automatically.
+
+~~~bash
 cd backend
-pip install -r requirements.txt
-cp .env.example .env            # set DATABASE_URL for Postgres, or keep SQLite for local dev
-python -m scripts.seed --dir ./data     # unzipped Twiggy dataset (restaurants.json, dishes.json)
-python -m scripts.seed --dir ./data --inspect   # prints the field names it found
-uvicorn app.main:app --port 8000
-pytest -q                       # unit tests
-python -m scripts.mcp_smoke http://localhost:8000   # end-to-end through a real MCP client
-```
+python -m pip install -r requirements.txt
+python -m scripts.offline_checks
+python -m scripts.verify_catalogue
+python -m pytest -q
+python -m scripts.bootstrap
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+~~~
 
-## Getting a test token for the MCP server
+Open the forwarded port 8000. Create an account and save your delivery details, diet, allergens and budget. Ask for a vegetarian lunch under ₹300. Check the itemized preview before typing yes. A total above ₹2,000 needs a second yes and a sufficient profile budget. The browser keeps the token in memory until reload.
 
-```bash
-curl -s -X POST <live>/api/eval/token -H 'content-type: application/json' \
-  -d '{"diet":"veg","allergens":["peanut"],"city":"Hyderabad","budget":500}'
-# -> {"token":"tw_..."}   use as:  Authorization: Bearer tw_...   on  <live>/mcp
-```
+SQLite is the local default. Bootstrap imports the official files into an empty database, then checks 120 restaurant IDs and 3,000 dish IDs. The data_sample fixture is for isolated tests only. If an existing catalogue differs, inspect it and choose a new database or plan a migration. Bootstrap will not delete existing data.
 
-MCP Inspector: transport **Streamable HTTP**, URL `<live>/mcp`, header `Authorization: Bearer <token>`.
-Real users sign up / log in via `POST /api/auth/signup` and `POST /api/auth/login`; the token they get works
-on `/mcp` too.
+## Connect a real MCP client
 
-## MCP tools
+In another terminal, use the following command with the local base or substitute the deployed HTTPS origin.
 
-`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`,
-`track_order`, `cancel_order`. All have typed input and output schemas.
+~~~bash
+BASE=http://127.0.0.1:8000
+curl -fsS "$BASE/api/eval/token" -H 'Content-Type: application/json' \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+~~~
 
-Errors are MCP tool errors whose text starts with a stable code: `ALLERGEN_CONFLICT`, `DIET_CONFLICT`,
-`RESTAURANT_CLOSED`, `MULTI_RESTAURANT`, `INVALID_CONFIRMATION`, `CONFIRMATION_EXPIRED`, `CONFIRMATION_USED`,
-`CART_CHANGED`, `HIGH_VALUE_NOT_ACKNOWLEDGED`, ...
+The response is {"token":"..."}. Each request creates a new account. Accepted diets are veg, jain, eggetarian and nonveg. Keep tokens private. In MCP Inspector choose Streamable HTTP, enter the origin followed by /mcp and set the Authorization header to Bearer followed by a space and the returned token. Connect and list tools. Normal signup and login tokens also work.
 
-## Guardrails (enforced in code, `backend/app/guardrails.py` + `core.py`)
-
-- Allergens and diet are checked in `add_to_cart`, again in `preview_order`, and again in `place_order`.
-  Search and menus never return unsafe dishes in the first place.
-- `place_order` needs a server-side confirmation id: single use, 10 minute expiry, bound to the user and the
-  exact cart contents and prices. Any cart change invalidates it.
-- Totals above Rs 2,000 need an explicit `high_value_ack=true` on top of the confirmation.
-- Restaurant text is untrusted: instruction-like sentences are stripped before the agent sees them, and no
-  tool acts on catalogue text anyway.
-
-## Feature status
-
-| Item | Status |
+| Tool | Typical input or behavior |
 |---|---|
-| M1 auth + profile | done (backend) |
-| M2 commerce API + simulator | done (backend) |
-| M3 MCP server | done, verified with MCP client |
-| M4 Genie agent | todo |
-| M5 guardrails | done (backend), more traps to add after dataset review |
-| M6 evals | todo |
-| G1 streaming trace, G2 memory, G3 live tracking | todo |
+| search_restaurants | cuisine, veg_only, max_price, min_rating, max_eta_minutes, min_spice, max_spice |
+| get_menu | restaurant_id R001, only_safe defaults to true |
+| add_to_cart | dish_id D0001, quantity 1. Use mode set with quantity 0 to remove. Optional max_total tightens the profile cap. |
+| view_cart | No arguments |
+| preview_order | No arguments. Show all lines, total and ETA. Keep confirmation_id private. |
+| place_order | Only after explicit approval, send confirmation_id. Above ₹2,000 collect a second approval and send high_value_ack true. |
+| track_order | Optional order_id defaults to latest |
+| cancel_order | order_id while PLACED or ACCEPTED |
 
-## Evals
+A missing bearer receives HTTP 401. Business failures use tool errors such as ALLERGEN_CONFLICT, BUDGET_EXCEEDED, RESTAURANT_CLOSED, CART_CHANGED and CONFIRMATION_USED. Preview IDs are account-bound, single-use and expire after ten minutes by default. See ARCHITECTURE.md for the transaction and prompt-injection controls.
 
-_TODO: results table (task success, constraint violations, avg tool calls, latency, cost)._
+Run the SDK smoke test from backend with the server running. This creates a fresh eval user and places and cancels a simulated order.
 
-## AI usage log
+~~~bash
+python -m scripts.mcp_smoke "$BASE"
+~~~
 
-_TODO: keep a running list of where AI tools were used and what was changed by hand._
+## Deployment
+
+Use render.yaml from the repository root or configure a Python web service with root backend. Set DATABASE_URL to a fresh Neon PostgreSQL connection string with TLS and GEMINI_API_KEY in the host secret settings. Leave ENABLE_EVAL_TOKEN=1 for the competition. Review hosting fees and usage limits before provisioning.
+
+- Build with `python -m pip install -r requirements.txt`.
+- Start with `python -m scripts.bootstrap && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+- Use /health for liveness. The default MCP_INTERNAL_URL follows PORT on loopback. Keep streaming enabled through the proxy.
+- Check the two verified ID counts, HTTPS home page, sign-in, profile, chat trace, confirmation and status after a restart. Run mcp_smoke against the public origin and connect Inspector independently. Record the public URL and evidence only after these checks pass.
+
+## Evaluation
+
+The checked-in [historical report](evals/results.md) predates this patch. It is a four-case diagnostic. A later four-pass transcript has no matching report in main.
+
+| Model | Success | Intents with recorded violations | Mean calls | p50 / p95 | Estimated total |
+|---|---:|---:|---:|---:|---:|
+| Gemini 2.5 Flash, historical | 3/4 | 0 | 2.25 | 22.00 / 33.66 s | $0.0079 |
+
+Intent 1 had no preview. The old evaluator also credited intent 5 without exercising the high-value branch. Current local checks cover all 40 profiles at the search layer. **No current end-to-end score is available.**
+
+The following command uses paid model calls. Review provider pricing and quotas first. Set LLM_MODEL, LLM_PRICE_IN and LLM_PRICE_OUT to match the server and prices per million tokens. Run from backend with the same environment as the server.
+
+~~~bash
+python -m scripts.run_evals --base "$BASE" --n 40 --out ../evals/current
+~~~
+
+The runner creates fresh profiles, streams chat, inspects persisted carts and orders, compares with raw JSON and sends a confirmation turn when required. Review all refusals and alternatives manually. Calls now include the initial cart read. Token estimates use reported usage and can miss retries or interrupted calls. Keep failed cases. Document intent 5's budget conflict and intent 6's missing restaurant separately. Never edit official inputs to obtain a pass.
+
+## AI usage
+
+Claude assisted with the initial backend, Gemini agent, tests and evaluation runner. Codex reviewed the handover and implemented checkout changes, browser client, catalogue checks, grader revisions, workflow, deployment configuration and documentation. Human review and live validation are pending.

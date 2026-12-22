@@ -72,7 +72,7 @@ async def chat(body: ChatIn, authorization: Optional[str] = Header(None)):
                 async for ev in run_turn(profile, messages, state, body.message, backend, llm):
                     yield _sse(ev)
         except Exception as e:  # MCP loopback failure etc.
-            yield _sse({"type": "error", "message": f"agent unavailable: {str(e)[:200]}"})
+            yield _sse({"type": "error", "message": "Agent unavailable. Check your order history before retrying."})
         finally:
             s = SessionLocal()
             try:

@@ -118,7 +118,7 @@ def test_place_requires_valid_confirmation(db):
 
 
 def test_confirmation_single_use_and_cart_bound(db):
-    u = mk(db)
+    u = mk(db, budget=600)
     core.add_to_cart(db, u, "d1")
     p = core.preview_order(db, u)
     core.add_to_cart(db, u, "d1", 1, "add")  # cart changes after preview
@@ -158,7 +158,7 @@ def test_high_value_needs_ack(db):
 
 
 def test_cart_edit_set_remove_and_multi_restaurant(db):
-    u = mk(db)
+    u = mk(db, budget=600)
     core.add_to_cart(db, u, "d1")
     assert core.add_to_cart(db, u, "d1", 2, "set")["items"][0]["quantity"] == 2
     assert code_of(core.add_to_cart, db, u, "d4") == "MULTI_RESTAURANT"
@@ -196,3 +196,24 @@ def test_orders_isolated_per_user(db):
     o = core.place_order(db, a, core.preview_order(db, a)["confirmation_id"])
     assert code_of(core.track_order, db, b, o["order_id"]) == "ORDER_NOT_FOUND"
     assert code_of(core.cancel_order, db, b, o["order_id"]) == "ORDER_NOT_FOUND"
+
+
+def test_budget_is_cumulative_and_rechecked(db):
+    u = mk(db, budget=260)
+    assert core.add_to_cart(db, u, "d1")["total"] == 260
+    assert code_of(core.add_to_cart, db, u, "d1") == "BUDGET_EXCEEDED"
+    assert core.view_cart(db, u)["total"] == 260
+    cid = core.preview_order(db, u)["confirmation_id"]
+    u.budget = 259
+    db.commit()
+    assert code_of(core.preview_order, db, u) == "BUDGET_EXCEEDED"
+    assert code_of(core.place_order, db, u, cid, True) == "BUDGET_EXCEEDED"
+
+
+def test_restoring_items_does_not_restore_consent(db):
+    u = mk(db)
+    core.add_to_cart(db, u, "d1")
+    cid = core.preview_order(db, u)["confirmation_id"]
+    core.add_to_cart(db, u, "d1", 0, "set")
+    core.add_to_cart(db, u, "d1")
+    assert code_of(core.place_order, db, u, cid) == "CART_CHANGED"
