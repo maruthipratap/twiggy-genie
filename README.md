@@ -2,7 +2,9 @@
 
 Order from the official India AI Open food catalogue through a browser conversation or an authenticated Streamable HTTP MCP client. Orders and delivery are simulated.
 
-**Release status** Verified in GitHub Codespaces with SQLite and PostgreSQL 16. Public deployment pending. See [project status](PROJECT_STATUS.md), [architecture](ARCHITECTURE.md) and [walkthrough](WALKTHROUGH.md).
+[Open Twiggy Genie](https://twiggy-genie-qnqt.onrender.com/) · [Health check](https://twiggy-genie-qnqt.onrender.com/health) · [Public Streamable HTTP endpoint](https://twiggy-genie-qnqt.onrender.com/mcp)
+
+**Release status** The hosted demo runs the local natural-language planner over MCP with Render PostgreSQL. Gemini was tested separately in Codespaces. The free service may need 50 seconds or longer to wake. Open the health check before connecting. The free database expires January 22, 2027. Export or migrate before that date. Use demo data only. See [project status](PROJECT_STATUS.md), [architecture](ARCHITECTURE.md) and [walkthrough](WALKTHROUGH.md).
 
 ## Run in Codespaces
 
@@ -24,10 +26,10 @@ SQLite is the local default. Bootstrap imports the official files into an empty 
 
 ## Connect a real MCP client
 
-In another terminal, use the following command with the local base or substitute the deployed HTTPS origin.
+In another terminal, use the following command for the hosted demo. Substitute http://127.0.0.1:8000 for local tests.
 
 ~~~bash
-BASE=http://127.0.0.1:8000
+BASE=https://twiggy-genie-qnqt.onrender.com
 curl -fsS "$BASE/api/eval/token" -H 'Content-Type: application/json' \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ~~~
@@ -64,14 +66,15 @@ Use render.yaml from the repository root or configure a Python web service with 
 
 ## Evaluation
 
-Both runs below used the real FastAPI chat stream, authenticated Streamable HTTP MCP tools and a fresh profile per case on SQLite. The local planner uses rules without model calls. It parses ordinary food filters, quantities and common edits. Both planners go through the same cart and confirmation code.
+Each run used the FastAPI chat stream, authenticated Streamable HTTP MCP tools and a fresh profile per case. The hosted run used Render PostgreSQL over public HTTPS at revision 1275806. The two Codespace runs used SQLite. The local planner uses rules without model calls. It parses ordinary food filters, quantities and common edits. Both planners go through the same cart and confirmation code.
 
 | Run | Success | Recorded violations | Mean tools | p50 / p95 seconds | Estimated model cost | Confirmations |
 |---|---:|---:|---:|---:|---:|---:|
-| [Local planner](evals/local/results.md) | 36/40 | 0 | 2.83 | 0.14 / 0.31 | $0 | 5/5 |
+| [Hosted local planner](evals/hosted/results.md) | 36/40 | 0 | 2.83 | 1.11 / 1.96 | $0 | 5/5 |
+| [Codespace local planner](evals/local/results.md) | 36/40 | 0 | 2.83 | 0.14 / 0.31 | $0 | 5/5 |
 | [Gemini 2.5 Flash sample](evals/gemini-smoke/results.md) | 2/2 | 0 | 4 | 10.05 / 10.05 | $0.0044 | 1/1 |
 
-Gemini sample IDs were 1 and 4. A separate full Gemini attempt was interrupted after HTTP 429 responses and excluded from both reports. Costs exclude interrupted calls. The original four-case report predates these changes. No complete Gemini score is claimed. Timings include the chat turns on loopback. The runner uses upper medians for even sample sizes.
+Gemini sample IDs were 1 and 4. A separate full Gemini attempt was interrupted after HTTP 429 responses and excluded from both reports. Costs exclude interrupted calls. The original four-case report predates these changes. No complete Gemini score is claimed. Timings cover the chat turns including follow-up confirmation where applicable. They exclude test account creation and grading requests. The runner uses upper medians for even sample sizes.
 
 All four local failures remain in the denominator. Pune had no open paneer biryani for intent 5 and its ₹400 cap prevents testing the second yes. Intent 6 names a missing restaurant. Delhi has no open chicken biryani listing for 15 or 29. Refusals are graded using text and cart evidence, so inspect the saved replies before claiming semantic quality. The 40 cases include repeated phrasing across cities.
 
@@ -84,7 +87,7 @@ python -m scripts.checkout_smoke http://127.0.0.1:8000
 
 For a model-only run restart the server with GENIE_MODE=model and a configured key. Default auto mode falls back on first-step provider errors only. It never restarts a partially executed tool sequence.
 
-The following command uses paid model calls. Review provider pricing and quotas first. Set LLM_MODEL, LLM_PRICE_IN and LLM_PRICE_OUT to match the server and prices per million tokens. Run from backend with the same environment as the server.
+To reproduce the hosted run without an LLM, set BASE to the public URL above and use the command below. For Gemini, point BASE at your own model-enabled server. That run uses paid model calls. Review provider pricing and quotas first. Set LLM_MODEL, LLM_PRICE_IN and LLM_PRICE_OUT to match the server and prices per million tokens. Run from backend with the same environment as the server.
 
 ~~~bash
 python -m scripts.run_evals --base "$BASE" --n 40 --out ../evals/current

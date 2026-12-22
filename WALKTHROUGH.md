@@ -19,3 +19,12 @@
 **What failed?** Historical intent 1 ended with an empty cart and no preview. The current SQLite check finds three candidates under the filters, including a ₹272 dosa at 23 minutes. That narrows investigation to the agent trace and tool arguments. A live Gemini rerun of intent 1 now passed, including exact placement. The browser trace independently showed the ₹272 dosa, preview, explicit yes and receipt. The original failure cause remains uncertain. A separate evaluator error credited an empty cart as proof of second confirmation. The revised evaluator marks that branch untested. The scripted test separately proves the two-turn gate.
 
 **Why no perfect score?** Intent 5 specifies ₹400, so a compliant cart cannot trigger the above-₹2,000 branch. Intent 6 names a restaurant absent from the snapshot. Report those conflicts alongside raw failures and keep the original inputs.
+
+## Public rehearsal on 23 December IST
+
+Open https://twiggy-genie-qnqt.onrender.com/health before the demo. Sign up with demo information. Save Bengaluru, veg, peanut and ₹500. The hosted app uses the no-LLM planner. Use the separate Codespace for the Gemini-specific demonstration and be clear about the difference.
+
+1. Ask for a spicy dosa under 300. The tested cart showed Mysore Masala Dosa at ₹272.
+2. Say “swap the dosa for something less spicy”. The hosted service selected Medu Vada, also ₹272. Compare the new ETA before approving.
+3. Say “make it two”. The backend rejected ₹544 and kept one portion. Request a fresh preview before saying yes.
+4. For a separate high-value demo, use an empty Bengaluru vegetarian test account with budget ₹3,000. Add six D0001 through MCP. In chat ask “preview my order”. Verify zero orders after the first yes and one ₹2,058 order after the second. This branch was verified independently of official intent 5.
