@@ -2,11 +2,11 @@
 
 Order from the official India AI Open food catalogue through a browser conversation or an authenticated Streamable HTTP MCP client. Orders and delivery are simulated.
 
-**Release status** Local development build. Public deployment and full evaluation pending. See [project status](PROJECT_STATUS.md), [architecture](ARCHITECTURE.md) and [walkthrough](WALKTHROUGH.md).
+**Release status** Verified in GitHub Codespaces with SQLite and PostgreSQL 16. Public deployment pending. See [project status](PROJECT_STATUS.md), [architecture](ARCHITECTURE.md) and [walkthrough](WALKTHROUGH.md).
 
 ## Run in Codespaces
 
-Use Python 3.12 and a terminal at the repository root. Set GEMINI_API_KEY as a Codespaces secret for chat. Other checks need no model key. Environment variables are read from the process. A plain .env file is not loaded automatically.
+Use Python 3.12 and a terminal at the repository root. Set GEMINI_API_KEY as a Codespaces secret for model-assisted chat. Without a key, auto mode uses the local planner. Other checks need no model key. Environment variables are read from the process. A plain .env file is not loaded automatically.
 
 ~~~bash
 cd backend
@@ -64,13 +64,25 @@ Use render.yaml from the repository root or configure a Python web service with 
 
 ## Evaluation
 
-The checked-in [historical report](evals/results.md) predates this patch. It is a four-case diagnostic. A later four-pass transcript has no matching report in main.
+Both runs below used the real FastAPI chat stream, authenticated Streamable HTTP MCP tools and a fresh profile per case on SQLite. The local planner uses rules without model calls. It parses ordinary food filters, quantities and common edits. Both planners go through the same cart and confirmation code.
 
-| Model | Success | Intents with recorded violations | Mean calls | p50 / p95 | Estimated total |
-|---|---:|---:|---:|---:|---:|
-| Gemini 2.5 Flash, historical | 3/4 | 0 | 2.25 | 22.00 / 33.66 s | $0.0079 |
+| Run | Success | Recorded violations | Mean tools | p50 / p95 seconds | Estimated model cost | Confirmations |
+|---|---:|---:|---:|---:|---:|---:|
+| [Local planner](evals/local/results.md) | 36/40 | 0 | 2.83 | 0.14 / 0.31 | $0 | 5/5 |
+| [Gemini 2.5 Flash sample](evals/gemini-smoke/results.md) | 2/2 | 0 | 4 | 10.05 / 10.05 | $0.0044 | 1/1 |
 
-Intent 1 had no preview. The old evaluator also credited intent 5 without exercising the high-value branch. Current local checks cover all 40 profiles at the search layer. **No current end-to-end score is available.**
+Gemini sample IDs were 1 and 4. A separate full Gemini attempt was interrupted after HTTP 429 responses and excluded from both reports. Costs exclude interrupted calls. The original four-case report predates these changes. No complete Gemini score is claimed. Timings include the chat turns on loopback. The runner uses upper medians for even sample sizes.
+
+All four local failures remain in the denominator. Pune had no open paneer biryani for intent 5 and its ₹400 cap prevents testing the second yes. Intent 6 names a missing restaurant. Delhi has no open chicken biryani listing for 15 or 29. Refusals are graded using text and cart evidence, so inspect the saved replies before claiming semantic quality. The 40 cases include repeated phrasing across cities.
+
+To reproduce without model costs, start the server with GENIE_MODE=local and run this from another terminal in backend.
+
+~~~bash
+python -m scripts.run_evals --base http://127.0.0.1:8000 --n 40 --out ../evals/recheck
+python -m scripts.checkout_smoke http://127.0.0.1:8000
+~~~
+
+For a model-only run restart the server with GENIE_MODE=model and a configured key. Default auto mode falls back on first-step provider errors only. It never restarts a partially executed tool sequence.
 
 The following command uses paid model calls. Review provider pricing and quotas first. Set LLM_MODEL, LLM_PRICE_IN and LLM_PRICE_OUT to match the server and prices per million tokens. Run from backend with the same environment as the server.
 

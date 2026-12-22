@@ -14,6 +14,7 @@ ENABLE_EVAL_TOKEN = os.environ.get("ENABLE_EVAL_TOKEN", "1") == "1"
 DATASET_DIR = os.environ.get("DATASET_DIR", "./data")
 
 # --- Genie agent LLM (any OpenAI-compatible chat/completions endpoint with tool calling) ---
+GENIE_MODE = os.environ.get("GENIE_MODE", "auto")
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai")
 LLM_API_KEY = os.environ.get("LLM_API_KEY") or os.environ.get("GEMINI_API_KEY", "")
 LLM_MODEL = os.environ.get("LLM_MODEL", "gemini-2.5-flash")

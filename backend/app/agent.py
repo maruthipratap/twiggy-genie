@@ -21,6 +21,7 @@ from typing import Any, AsyncIterator, Optional, Protocol
 
 
 from . import config
+from .local_planner import plan
 
 MAX_STEPS = 8
 MAX_HISTORY = 40
@@ -115,7 +116,9 @@ class LLMClient:
             for attempt in range(4):
                 r = await http.post(f"{self.base_url}/chat/completions", json=payload,
                                     headers={"Authorization": f"Bearer {self.api_key}"})
-                if r.status_code in (429, 500, 502, 503, 504):
+                if r.status_code == 429:
+                    raise LLMError("Model rate limited")
+                if r.status_code in (500, 502, 503, 504):
                     last = f"{r.status_code} {r.text[:200]}"
                     await asyncio.sleep(1.5 * 2 ** attempt)
                     continue
@@ -350,11 +353,24 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
         options = None
         last_error = None
 
+        local = isinstance(llm, LLMClient) and (config.GENIE_MODE == "local" or
+                                                (config.GENIE_MODE == "auto" and not llm.api_key))
+        previous = None
         for _ in range(MAX_STEPS):
-            llm_calls += 1
             offered = to_openai_tools(all_tools, allow_place)
-            msg, u = await llm.chat([{"role": "system", "content": build_system(profile, cart, allow_place)}]
-                                    + messages, offered)
+            if not local:
+                llm_calls += 1
+                try:
+                    msg, u = await llm.chat([{"role": "system", "content": build_system(profile, cart, allow_place)}]
+                                            + messages, offered)
+                except LLMError:
+                    if config.GENIE_MODE != "auto" or previous is not None:
+                        raise  # never restart an in-progress tool sequence
+                    local = True
+            if local:
+                if cart is None:
+                    raise RuntimeError("Cart unavailable")
+                msg, u = plan(user_text, profile, cart, cap, previous), {}
             usage["prompt_tokens"] += u.get("prompt_tokens", 0)
             usage["completion_tokens"] += u.get("completion_tokens", 0)
             clean = _clean_assistant(msg)
@@ -389,6 +405,7 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                         ok, data = False, f"BUDGET_EXCEEDED: reduce the cart to Rs {cap:g} or less"
                     if ok and name == "get_menu":
                         data = {**data, "dishes": [d for d in data["dishes"] if d["price"] <= cap]}
+                previous = name, ok, data
                 yield {"type": "tool_result", "id": c["id"], "name": name, "ok": ok,
                        "summary": summarize(name, ok, data), "data": compact(name, data) if ok else None}
                 messages.append({"role": "tool", "tool_call_id": c["id"], "name": name,
@@ -445,6 +462,8 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                        for r, d in options[:3]]
             final_text = ("\n".join(choices) + "\nWhich would you like?" if choices else
                           "No matching dishes were found. Would you like a different cuisine?")
+        elif local:
+            final_text = final_text or "What dish would you like?"
         else:
             # Use the model to choose a clarification topic, never as evidence for a transaction.
             hint = final_text.lower()
@@ -461,7 +480,7 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
         if messages[-1]["role"] == "assistant" and not messages[-1].get("tool_calls"):
             messages[-1]["content"] = final_text
         yield {"type": "text", "text": final_text}
-        yield {"type": "done", "tool_calls": tool_calls, "llm_calls": llm_calls, "usage": usage,
+        yield {"type": "done", "planner": "local" if local else "model", "tool_calls": tool_calls, "llm_calls": llm_calls, "usage": usage,
                "latency_ms": int((time.time() - t0) * 1000)}
     except Exception as e:  # keep history consistent: a failed turn leaves no half-written messages
         messages[:] = original_messages

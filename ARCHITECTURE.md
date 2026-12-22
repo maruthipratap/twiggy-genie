@@ -22,3 +22,7 @@ User, ApiToken, Conversation, Cart, Confirmation and Order carry account ownersh
 The demo simulates ordering. It has no payment or real delivery integration. Deploy one instance first. Chat rate limiting is per user in memory. Public evaluation token issuance can generate many accounts, so configure platform quotas and model spending limits. Keep model credentials and database URLs in hosting secrets. Avoid logging headers, raw user messages and full tool payloads. Conversation history includes user messages and tool results.
 
 See PROJECT_STATUS.md for checks and remaining work.
+
+## Model availability
+
+GENIE_MODE=auto uses Gemini where configured. If the first model call returns a provider error before a tool sequence begins, the local planner can handle basic text filters, quantities, previews and tracking. It reads the current user request, profile, cart and MCP results. It never reads the dataset or the evaluator. It does not handle arbitrary swaps. Once tools have run, model errors end the turn to avoid repeating side effects. Local mode disables model calls, while model mode disables fallback. Both share the direct confirmation path.

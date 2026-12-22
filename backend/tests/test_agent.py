@@ -229,3 +229,33 @@ def test_schema_cleaning_for_gemini():
     tools = to_openai_tools([{"name": "place_order", "description": "d", "inputSchema": raw}], allow_place=True)
     assert tools[0]["function"]["parameters"]["properties"] == {}      # LLM gets no arguments for place_order
     assert to_openai_tools([{"name": "place_order", "description": "d", "inputSchema": raw}], allow_place=False) == []
+
+
+def test_local_planner_mcp_flow(monkeypatch):
+    from app import config
+    from app.agent import LLMClient
+    monkeypatch.setattr(config, "GENIE_MODE", "local")
+    u = new_user(diet="veg")
+    history, state = [], {}
+    llm = LLMClient(api_key="")
+    events = run(u, history, state, "order a masala dosa under 300", llm)
+    assert events[-1]["planner"] == "local" and events[-1]["llm_calls"] == 0
+    assert state["pending_total"] == 120
+    run(u, history, state, "make it two", llm)
+    assert state["pending_total"] == 240
+    run(u, history, state, "yes", llm)
+    assert len(orders_of(u)) == 1
+
+
+def test_provider_error_before_tools_uses_local_plan(monkeypatch):
+    from app import config
+    from app.agent import LLMClient, LLMError
+
+    class Unavailable(LLMClient):
+        async def chat(self, *args):
+            raise LLMError("rate limited")
+
+    monkeypatch.setattr(config, "GENIE_MODE", "auto")
+    events = run(new_user(), [], {}, "make it two", Unavailable(api_key="test"))
+    assert events[-1]["planner"] == "local" and events[-1]["llm_calls"] == 1
+    assert events[-2]["text"].count("?") == 1

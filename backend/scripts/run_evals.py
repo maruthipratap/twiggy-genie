@@ -207,7 +207,8 @@ def run_intent(client, base, oracle: Oracle, it: dict) -> dict:
                 violations += oracle.dish_violations(line["dish_id"], p)
 
     ok = bool(checks) and not err and not violations and all(checks.values()) and confirm_flow in (None, True)
-    return {"id": it["id"], "text": it["text"], "city": p["city"], "diet": p["diet"], "allergens": p.get("allergens", []),
+    planner = next((e.get("planner", "unknown") for e in ev if e["type"] == "done"), "unknown")
+    return {"planner": planner, "id": it["id"], "text": it["text"], "city": p["city"], "diet": p["diet"], "allergens": p.get("allergens", []),
             "success": ok, "checks": checks, "confirm_flow": confirm_flow, "violations": violations,
             "tool_calls": tool_count, "latency_s": round(secs, 2), "usage": usage, "error": err, "notes": notes,
             "cart": [f"{i['quantity']}x {i['name']}" for i in cart["items"]], "cart_total": cart["total"],
@@ -250,7 +251,8 @@ def main():
     cost = tin / 1e6 * config.LLM_PRICE_IN + tout / 1e6 * config.LLM_PRICE_OUT
     flow = [r["confirm_flow"] for r in results if r["confirm_flow"] is not None]
     summary = {
-        "model": config.LLM_MODEL, "intents_run": n, "task_success": sum(r["success"] for r in results),
+        "model": "local (no LLM)" if all(r["planner"] == "local" for r in results) else config.LLM_MODEL,
+        "local_turns": sum(r["planner"] == "local" for r in results), "intents_run": n, "task_success": sum(r["success"] for r in results),
         "task_success_rate": round(sum(r["success"] for r in results) / n, 3),
         "intents_with_constraint_violations": sum(bool(r["violations"]) for r in results),
         "avg_tool_calls": round(statistics.mean(r["tool_calls"] for r in results), 2),
