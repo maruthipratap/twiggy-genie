@@ -3,14 +3,25 @@ services:
     name: twiggy-genie
     runtime: python
     plan: free
+    region: singapore
     rootDir: backend
     buildCommand: python -m pip install -r requirements.txt
     startCommand: python -m scripts.bootstrap && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        sync: false
-      - key: GEMINI_API_KEY
-        sync: false
+        fromDatabase:
+          name: twiggy-genie-db
+          property: connectionString
       - key: ENABLE_EVAL_TOKEN
         value: "1"
+      - key: GENIE_MODE
+        value: local
+      - key: PYTHON_VERSION
+        value: 3.12.10
+
+databases:
+  - name: twiggy-genie-db
+    plan: free
+    region: singapore
+    ipAllowList: []

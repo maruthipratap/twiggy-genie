@@ -55,7 +55,7 @@ python -m scripts.mcp_smoke "$BASE"
 
 ## Deployment
 
-Use render.yaml from the repository root or configure a Python web service with root backend. Set DATABASE_URL to a fresh Neon PostgreSQL connection string with TLS and GEMINI_API_KEY in the host secret settings. Leave ENABLE_EVAL_TOKEN=1 for the competition. Review hosting fees and usage limits before provisioning.
+Use render.yaml from the repository root or configure a Python web service with root backend. The blueprint creates a free Render PostgreSQL database with private service access and runs GENIE_MODE=local to limit public spending. For manual deployment, use a fresh PostgreSQL database such as Neon with TLS. To enable the model after setting quotas, set GEMINI_API_KEY in hosting secrets and change GENIE_MODE to auto in the blueprint. Check free database expiration and export before it expires. Leave ENABLE_EVAL_TOKEN=1 for the competition. Review hosting fees and usage limits before provisioning.
 
 - Build with `python -m pip install -r requirements.txt`.
 - Start with `python -m scripts.bootstrap && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
