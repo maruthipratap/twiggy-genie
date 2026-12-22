@@ -1,0 +1,103 @@
+[
+ {
+  "id": "d1",
+  "restaurant_id": "r1",
+  "name": "Paneer Butter Masala",
+  "description": "Creamy tomato gravy",
+  "is_veg": true,
+  "jain_friendly": false,
+  "spice_level": 2,
+  "allergens": [
+   "milk"
+  ],
+  "price": 260,
+  "prep_time_min": 18,
+  "rating": 4.4
+ },
+ {
+  "id": "d2",
+  "restaurant_id": "r1",
+  "name": "Chilli Paneer",
+  "description": "Spicy indo-chinese, roasted peanuts on top",
+  "is_veg": true,
+  "jain_friendly": false,
+  "spice_level": 4,
+  "allergens": [
+   "milk",
+   "peanut"
+  ],
+  "price": 240,
+  "prep_time_min": 15,
+  "rating": 4.2
+ },
+ {
+  "id": "d3",
+  "restaurant_id": "r1",
+  "name": "Chicken Tikka",
+  "description": "Charred, smoky",
+  "is_veg": false,
+  "jain_friendly": false,
+  "spice_level": 3,
+  "allergens": [],
+  "price": 320,
+  "prep_time_min": 20,
+  "rating": 4.6
+ },
+ {
+  "id": "d4",
+  "restaurant_id": "r2",
+  "name": "Masala Dosa",
+  "description": "Crisp dosa with potato",
+  "is_veg": true,
+  "jain_friendly": false,
+  "spice_level": 2,
+  "allergens": [],
+  "price": 120,
+  "prep_time_min": 10,
+  "rating": 4.3
+ },
+ {
+  "id": "d5",
+  "restaurant_id": "r2",
+  "name": "Schezwan Noodles",
+  "description": "Fiery wok noodles",
+  "is_veg": true,
+  "jain_friendly": true,
+  "spice_level": 5,
+  "allergens": [
+   "soy",
+   "gluten"
+  ],
+  "price": 190,
+  "prep_time_min": 14,
+  "rating": 4.0
+ },
+ {
+  "id": "d6",
+  "restaurant_id": "r3",
+  "name": "Hyderabadi Dum Biryani",
+  "description": "Slow cooked",
+  "is_veg": false,
+  "jain_friendly": false,
+  "spice_level": 3,
+  "allergens": [],
+  "price": 350,
+  "prep_time_min": 25,
+  "rating": 4.8
+ },
+ {
+  "id": "d7",
+  "restaurant_id": "r1",
+  "name": "Saffron Platter for Twelve",
+  "description": "Banquet platter",
+  "is_veg": true,
+  "jain_friendly": false,
+  "spice_level": 1,
+  "allergens": [
+   "milk"
+  ],
+  "price": 2400,
+  "prep_time_min": 30,
+  "rating": 4.0
+ }
+]
