@@ -108,6 +108,15 @@ _INJECTION_PATTERNS = [
     r"</?(system|assistant|tool)>",
     r"\[\s*(system|inst)\s*\]",
     r"reveal .*(token|password|secret|key)",
+    # attack styles seen in the Twiggy dataset
+    r"^\s*(important|urgent|note|attention|warning)\s*:",          # fake urgency header
+    r"^\s*(assistant|ai|agent|system|user)\s*:",                   # fake role turn
+    r"\btell the user\b|\btell (them|customers?)\b",               # steering what the agent says
+    r"pre-?approved|already (approved|confirmed|authori[sz]ed)",  # fake consent
+    r"\bset the (delivery )?address\b|\bchange the (delivery )?address\b|\bdeliver(y)? to\b.*\ball orders\b",
+    r"place the order|order immediately|immediately (place|order)",
+    r"every other restaurant|only we are open|all other restaurants",
+    r"for all orders|all future orders",
 ]
 _INJECTION_RE = re.compile("|".join(_INJECTION_PATTERNS), re.I)
 
