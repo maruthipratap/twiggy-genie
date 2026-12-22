@@ -151,7 +151,8 @@ def _restaurant_dict(r: Restaurant, travel: int) -> dict:
     desc, flagged = sanitize_untrusted(r.description or "")
     return {
         "restaurant_id": r.id, "name": r.name, "cuisines": [c for c in r.cuisine.split(",") if c],
-        "city": r.city, "rating": r.rating, "is_open": is_open_now(r), "travel_minutes": travel,
+        "city": r.city, "rating": r.rating, "is_open": is_open_now(r), "open_hours": r.open_hours,
+        "travel_minutes": travel,
         "description": desc, "description_sanitized": flagged,
     }
 

@@ -55,7 +55,8 @@ class Restaurant(Base):
     lng: Mapped[float] = mapped_column(Float, default=0.0)
     rating: Mapped[float] = mapped_column(Float, default=0.0)
     is_open: Mapped[bool] = mapped_column(Boolean, default=True)
-    open_time: Mapped[Optional[str]] = mapped_column(String(5), nullable=True)  # HH:MM IST
+    open_hours: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)  # display only, e.g. "10:00-23:00"
+    open_time: Mapped[Optional[str]] = mapped_column(String(5), nullable=True)  # HH:MM IST (optional gate)
     close_time: Mapped[Optional[str]] = mapped_column(String(5), nullable=True)
     description: Mapped[str] = mapped_column(Text, default="")  # UNTRUSTED text
     dishes: Mapped[list["Dish"]] = relationship(back_populates="restaurant")

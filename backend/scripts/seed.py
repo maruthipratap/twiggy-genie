@@ -35,6 +35,8 @@ ALIASES = {
     "d_rid": ["restaurant_id", "rid"],
     "d_name": ["name", "dish_name"],
     "d_desc": ["description", "desc"],
+    "r_hours": ["open_hours", "hours"],
+    "d_veg_type": ["veg_type", "diet_type"],
     "d_veg": ["is_veg", "veg", "vegetarian"],
     "d_egg": ["contains_egg", "has_egg", "egg"],
     "d_jain": ["jain_friendly", "jain", "is_jain", "jain_ok"],
@@ -114,15 +116,24 @@ def main():
             city=pick(r, "r_city", ""), lat=float(pick(r, "r_lat", loc.get("lat", 0)) or 0),
             lng=float(pick(r, "r_lng", loc.get("lng", loc.get("lon", 0))) or 0),
             rating=float(pick(r, "r_rating", 0) or 0), is_open=as_bool(pick(r, "r_open"), True),
-            open_time=pick(r, "r_open_time"), close_time=pick(r, "r_close_time"),
+            # open_hours is display-only. Orderability is decided by the dataset's is_open flag
+            # (the brief: "restaurants with is_open: false must not take orders"), so tests never
+            # fail just because they run at 3 AM.
+            open_hours=pick(r, "r_hours"),
             description=pick(r, "r_desc", "") or "",  # stored raw; sanitised on the way OUT
         ))
     db.flush()
     for d in dishes:
-        veg = as_bool(pick(d, "d_veg"))
+        # veg_type: "veg" | "egg" | "nonveg". An egg dish is NOT veg (a vegetarian user must not get it)
+        # but is fine for eggetarians; see guardrails.diet_ok.
+        vt = str(pick(d, "d_veg_type", "") or "").strip().lower()
+        if vt:
+            veg, egg = vt == "veg", vt == "egg"
+        else:
+            veg, egg = as_bool(pick(d, "d_veg")), as_bool(pick(d, "d_egg"))
         db.add(Dish(
             id=str(pick(d, "d_id")), restaurant_id=str(pick(d, "d_rid")), name=pick(d, "d_name"),
-            description=pick(d, "d_desc", "") or "", is_veg=veg, contains_egg=as_bool(pick(d, "d_egg")),
+            description=pick(d, "d_desc", "") or "", is_veg=veg, contains_egg=egg,
             jain_friendly=as_bool(pick(d, "d_jain")), spice_level=as_spice(pick(d, "d_spice")),
             allergens=[norm_allergen(x) for x in as_list(pick(d, "d_allergens"))],
             price=float(pick(d, "d_price", 0)), prep_minutes=int(float(pick(d, "d_prep", 15))),
