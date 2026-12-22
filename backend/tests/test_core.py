@@ -6,7 +6,6 @@ import sys
 
 import pytest
 
-os.environ["DATABASE_URL"] = "sqlite:///./test_twiggy.db"
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -14,21 +13,6 @@ sys.path.insert(0, ROOT)
 from app import config, core  # noqa: E402
 from app.db import Base, Order, SessionLocal, engine, utcnow  # noqa: E402
 from app.guardrails import ServiceError, sanitize_untrusted  # noqa: E402
-
-
-@pytest.fixture(scope="module", autouse=True)
-def seeded():
-    if os.path.exists("test_twiggy.db"):
-        os.remove("test_twiggy.db")
-    subprocess.run([sys.executable, "scripts/make_sample_data.py", "./data_sample"], cwd=ROOT, check=True,
-                   capture_output=True)
-    env = {**os.environ, "DATABASE_URL": "sqlite:///./test_twiggy.db"}
-    subprocess.run([sys.executable, "-m", "scripts.seed", "--dir", "./data_sample"], cwd=ROOT, env=env, check=True,
-                   capture_output=True)
-    yield
-    engine.dispose()
-    if os.path.exists("test_twiggy.db"):
-        os.remove("test_twiggy.db")
 
 
 @pytest.fixture()

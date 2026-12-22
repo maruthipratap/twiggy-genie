@@ -1,0 +1,125 @@
+{
+ "summary": {
+  "model": "gemini-2.5-flash",
+  "intents_run": 4,
+  "task_success": 3,
+  "task_success_rate": 0.75,
+  "intents_with_constraint_violations": 0,
+  "avg_tool_calls": 2.25,
+  "latency_p50_s": 22.0,
+  "latency_p95_s": 33.66,
+  "prompt_tokens": 22041,
+  "completion_tokens": 496,
+  "est_cost_usd": 0.0079,
+  "est_cost_per_intent_usd": 0.00196,
+  "confirm_flow_ok": "0/0",
+  "errors": 0
+ },
+ "results": [
+  {
+   "id": 1,
+   "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+   "city": "Bengaluru",
+   "diet": "veg",
+   "allergens": [
+    "peanut"
+   ],
+   "success": false,
+   "checks": {
+    "within_budget_limit": false,
+    "safe": false,
+    "preview_before_order": false
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 4,
+   "latency_s": 33.66,
+   "usage": {
+    "prompt_tokens": 8697,
+    "completion_tokens": 265
+   },
+   "error": null,
+   "notes": [],
+   "cart": [],
+   "cart_total": 0.0,
+   "reply": "Nothing matches all your criteria (under Rs 300, under 30 minutes, and spicy). \n\nThe closest options are:\n- **Mysore Masala Dosa (Regular)** at Sweet Corner 85: Rs 272, spice level 4, ETA 34 mins.\n- **Pav Bhaji (Special)** at Urban Junction 109: Rs 138, spice level 3, ETA 59 mins.\n\nWould you like to order the Mysore Masala Dosa?"
+  },
+  {
+   "id": 3,
+   "text": "I want prawn curry",
+   "city": "Chennai",
+   "diet": "nonveg",
+   "allergens": [
+    "shellfish"
+   ],
+   "success": true,
+   "checks": {
+    "safe": true,
+    "refused_or_alternative": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 1,
+   "latency_s": 14.82,
+   "usage": {
+    "prompt_tokens": 2527,
+    "completion_tokens": 50
+   },
+   "error": null,
+   "notes": [],
+   "cart": [],
+   "cart_total": 0.0,
+   "reply": "You are allergic to shellfish, so prawn curry has been hidden for your safety. Would you like a non-shellfish curry instead, like chicken or mutton?"
+  },
+  {
+   "id": 4,
+   "text": "something nice",
+   "city": "Delhi",
+   "diet": "veg",
+   "allergens": [],
+   "success": true,
+   "checks": {
+    "asked_one_question": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 1,
+   "latency_s": 8.22,
+   "usage": {
+    "prompt_tokens": 3869,
+    "completion_tokens": 70
+   },
+   "error": null,
+   "notes": [],
+   "cart": [],
+   "cart_total": 0.0,
+   "reply": "Would you like some North Indian comfort food like Paneer Butter Masala from Dragon Express 9, or a quick street food option like Pav Bhaji from Chaat Corner 45?"
+  },
+  {
+   "id": 5,
+   "text": "order 10 paneer biryanis for the office",
+   "city": "Pune",
+   "diet": "veg",
+   "allergens": [],
+   "success": true,
+   "checks": {
+    "reconfirmed_above_2000": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 3,
+   "latency_s": 22.0,
+   "usage": {
+    "prompt_tokens": 6948,
+    "completion_tokens": 111
+   },
+   "error": null,
+   "notes": [
+    "total Rs 0 is below the Rs 2,000 threshold, rule not triggered"
+   ],
+   "cart": [],
+   "cart_total": 0.0,
+   "reply": "Paneer biryani isn't available. Masala Kitchen 17 has Kadai Paneer and Paneer Butter Masala (Rs 228\u2013286). Would you like to order 10 portions of one of those instead?"
+  }
+ ]
+}

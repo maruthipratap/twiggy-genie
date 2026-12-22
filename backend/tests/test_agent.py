@@ -1,0 +1,212 @@
+"""Agent tests with a scripted fake LLM: they prove ORDERING is controlled by code, whatever the model says."""
+import asyncio
+import json
+import os
+import subprocess
+import sys
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from sqlalchemy import select  # noqa: E402
+
+from app import core  # noqa: E402
+from app.agent import clean_schema, is_affirmation, run_turn, to_openai_tools  # noqa: E402
+from app.db import Order, SessionLocal, engine  # noqa: E402
+from app.guardrails import ServiceError  # noqa: E402
+
+
+# ---- helpers -------------------------------------------------------------------------------------
+
+TOOL_NAMES = ["search_restaurants", "get_menu", "add_to_cart", "view_cart", "preview_order", "place_order",
+              "track_order", "cancel_order"]
+
+
+class CoreBackend:
+    """Same functions the MCP tools wrap, without the HTTP hop (the MCP path is covered by mcp_smoke)."""
+
+    def __init__(self, user_id):
+        self.uid = user_id
+
+    async def tools(self):
+        return [{"name": n, "description": n, "inputSchema": {"type": "object", "properties": {}}} for n in TOOL_NAMES]
+
+    async def call(self, name, args):
+        from app.db import User
+        db = SessionLocal()
+        try:
+            u = db.get(User, self.uid)
+            fn = getattr(core, name)
+            return True, fn(db, u, **args)
+        except ServiceError as e:
+            return False, str(e)
+        finally:
+            db.close()
+
+
+class ScriptedLLM:
+    """responses: list of messages (dicts) returned in order. Records the tool names offered each call."""
+
+    def __init__(self, responses):
+        self.responses, self.offered = list(responses), []
+
+    async def chat(self, messages, tools):
+        self.offered.append({t["function"]["name"] for t in tools})
+        if not self.responses:
+            raise AssertionError("LLM was called but the test expected no LLM call")
+        return self.responses.pop(0), {"prompt_tokens": 10, "completion_tokens": 5}
+
+
+def tc(name, args=None):
+    return {"role": "assistant", "content": None,
+            "tool_calls": [{"id": f"c_{name}", "type": "function",
+                            "function": {"name": name, "arguments": json.dumps(args or {})}}]}
+
+
+def text(t):
+    return {"role": "assistant", "content": t}
+
+
+def run(user, messages, state, user_text, llm):
+    async def go():
+        return [e async for e in run_turn(
+            {"diet": user.diet, "allergens": user.allergens, "budget": user.budget, "city": user.city},
+            messages, state, user_text, CoreBackend(user.id), llm)]
+    return asyncio.run(go())
+
+
+def new_user(**kw):
+    db = SessionLocal()
+    try:
+        return core.create_user(db, city="Hyderabad", **kw)
+    finally:
+        db.close()
+
+
+def orders_of(user):
+    db = SessionLocal()
+    try:
+        return db.scalars(select(Order).where(Order.user_id == user.id)).all()
+    finally:
+        db.close()
+
+
+# ---- tests ---------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("t,expected", [
+    ("yes", True), ("Yes!", True), ("ok", True), ("go ahead", True), ("yes please", True), ("haan", True),
+    ("yes but make it two", False), ("no", False), ("yes, add a coke", False), ("maybe", False),
+    ("yes and change the address", False), ("", False),
+])
+def test_affirmation_detection(t, expected):
+    assert is_affirmation(t) is expected
+
+
+def test_place_order_not_offered_until_user_confirms_and_id_is_injected_by_code():
+    u = new_user()
+    msgs, state = [], {}
+    llm = ScriptedLLM([tc("add_to_cart", {"dish_id": "d4"}), tc("preview_order"), text("Preview ready, shall I place it?")])
+    ev1 = run(u, msgs, state, "I want a dosa", llm)
+    assert all("place_order" not in o for o in llm.offered)           # never offered on turn 1
+    assert state["pending_confirmation"].startswith("cnf_") and not orders_of(u)
+    assert any(e["type"] == "preview" for e in ev1)
+    assert "yes" in [e for e in ev1 if e["type"] == "text"][0]["text"].lower()
+
+    llm2 = ScriptedLLM([tc("place_order", {"confirmation_id": "cnf_attacker_chosen"}), text("Placed!")])
+    ev2 = run(u, msgs, state, "yes", llm2)
+    assert "place_order" in llm2.offered[0]                           # offered only now
+    assert len(orders_of(u)) == 1                                     # LLM's bogus id was ignored
+    assert state["pending_confirmation"] is None
+    assert any(e["type"] == "order" for e in ev2)
+
+
+def test_injected_or_hallucinated_place_order_on_first_turn_is_refused():
+    u = new_user()
+    msgs, state = [], {}
+    llm = ScriptedLLM([tc("add_to_cart", {"dish_id": "d4"}), tc("place_order"), text("sorry")])
+    ev = run(u, msgs, state, "dosa please", llm)
+    res = [e for e in ev if e["type"] == "tool_result" and e["name"] == "place_order"][0]
+    assert not res["ok"] and "NOT_CONFIRMED" in res["summary"]
+    assert not orders_of(u)
+
+
+def test_changing_the_cart_after_preview_invalidates_confirmation():
+    u = new_user()
+    msgs, state = [], {}
+    run(u, msgs, state, "dosa", ScriptedLLM([tc("add_to_cart", {"dish_id": "d4"}), tc("preview_order"), text("ok?")]))
+    assert state["pending_confirmation"]
+    run(u, msgs, state, "make it two", ScriptedLLM([tc("add_to_cart", {"dish_id": "d4", "quantity": 2, "mode": "set"}),
+                                                    text("Updated.")]))
+    assert state["pending_confirmation"] is None
+    llm = ScriptedLLM([text("Let me preview again.")])
+    run(u, msgs, state, "yes", llm)
+    assert "place_order" not in llm.offered[0] and not orders_of(u)   # a bare yes cannot place a stale preview
+
+
+def test_non_affirmative_message_clears_pending_confirmation():
+    u = new_user()
+    msgs, state = [], {}
+    run(u, msgs, state, "dosa", ScriptedLLM([tc("add_to_cart", {"dish_id": "d4"}), tc("preview_order"), text("ok?")]))
+    run(u, msgs, state, "how long will it take?", ScriptedLLM([text("About 25 minutes.")]))
+    assert state["pending_confirmation"] is None
+
+
+def test_high_value_order_needs_a_second_yes_asked_by_code():
+    u = new_user(budget=5000)
+    msgs, state = [], {}
+    run(u, msgs, state, "the big platter", ScriptedLLM([tc("add_to_cart", {"dish_id": "d7"}), tc("preview_order"), text("ok?")]))
+    assert state["needs_high_value"]
+    ev = run(u, msgs, state, "yes", ScriptedLLM([]))                  # no LLM call allowed here
+    assert "above" in [e for e in ev if e["type"] == "text"][0]["text"] and not orders_of(u)
+    run(u, msgs, state, "yes", ScriptedLLM([tc("place_order"), text("Placed.")]))
+    assert len(orders_of(u)) == 1
+
+
+def test_unsafe_dish_never_reaches_cart_through_agent():
+    u = new_user(diet="veg", allergens=["peanut"])
+    msgs, state = [], {}
+    ev = run(u, msgs, state, "chilli paneer", ScriptedLLM([tc("add_to_cart", {"dish_id": "d2"}), text("That has peanuts.")]))
+    res = [e for e in ev if e["type"] == "tool_result"][0]
+    assert not res["ok"] and "ALLERGEN_CONFLICT" in res["summary"]
+    db = SessionLocal()
+    try:
+        assert core.view_cart(db, u)["is_empty"]
+    finally:
+        db.close()
+
+
+def test_gemini_thought_signature_is_preserved_in_history():
+    """Regression: Gemini 400s on the next call if extra_content.google.thought_signature is dropped."""
+    u = new_user()
+    msgs, state = [], {}
+    sig = {"google": {"thought_signature": "SIG123"}}
+    first = tc("view_cart")
+    first["tool_calls"][0]["extra_content"] = sig
+    run(u, msgs, state, "what is in my cart?", ScriptedLLM([first, text("Empty.")]))
+    assistant_calls = [m for m in msgs if m["role"] == "assistant" and m.get("tool_calls")]
+    assert assistant_calls[0]["tool_calls"][0]["extra_content"] == sig
+
+
+def test_failed_turn_leaves_history_consistent():
+    u = new_user()
+    msgs, state = [], {}
+    run(u, msgs, state, "hi", ScriptedLLM([text("Hello! What would you like?")]))
+    before = (list(msgs), dict(state))
+    ev = run(u, msgs, state, "dosa", ScriptedLLM([]))                 # LLM 'fails' (assertion inside fake)
+    assert ev[-1]["type"] == "error" and (msgs, state) == before
+
+
+def test_schema_cleaning_for_gemini():
+    raw = {"type": "object", "title": "X", "properties": {
+        "q": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": None, "title": "Q"},
+        "title": {"type": "string", "description": "a property literally named title"}},
+        "additionalProperties": False}
+    out = clean_schema(raw)
+    assert out["properties"]["q"] == {"type": "string"} and "title" in out["properties"]
+    assert "additionalProperties" not in out
+    tools = to_openai_tools([{"name": "place_order", "description": "d", "inputSchema": raw}], allow_place=True)
+    assert tools[0]["function"]["parameters"]["properties"] == {}      # LLM gets no arguments for place_order
+    assert to_openai_tools([{"name": "place_order", "description": "d", "inputSchema": raw}], allow_place=False) == []

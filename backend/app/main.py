@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import core
 from .api import router, service_error_handler
+from .chat_api import router as chat_router
 from .db import SessionLocal, init_db
 from .guardrails import ServiceError
 from .mcp_server import mcp
@@ -54,6 +55,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 app.add_middleware(MCPAuthMiddleware)
 app.add_exception_handler(ServiceError, service_error_handler)
 app.include_router(router)
+app.include_router(chat_router)
 
 
 @app.get("/health")
