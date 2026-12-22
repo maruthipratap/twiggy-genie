@@ -259,3 +259,18 @@ def test_provider_error_before_tools_uses_local_plan(monkeypatch):
     events = run(new_user(), [], {}, "make it two", Unavailable(api_key="test"))
     assert events[-1]["planner"] == "local" and events[-1]["llm_calls"] == 1
     assert events[-2]["text"].count("?") == 1
+
+
+def test_milder_swap_keeps_quantity_and_requires_new_preview(monkeypatch):
+    from app import config
+    from app.agent import LLMClient
+    monkeypatch.setattr(config, "GENIE_MODE", "local")
+    u = new_user(diet="veg", budget=600)
+    history, state = [], {}
+    llm = LLMClient(api_key="")
+    run(u, history, state, "order 2 chilli paneer", llm)
+    old = state["pending_confirmation"]
+    events = run(u, history, state, "swap the paneer for something less spicy", llm)
+    assert state["pending_confirmation"] != old and state["pending_total"] == 520
+    assert any(e["type"] == "preview" for e in events)
+    assert not orders_of(u)

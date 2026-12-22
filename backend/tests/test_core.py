@@ -217,3 +217,10 @@ def test_restoring_items_does_not_restore_consent(db):
     core.add_to_cart(db, u, "d1", 0, "set")
     core.add_to_cart(db, u, "d1")
     assert code_of(core.place_order, db, u, cid) == "CART_CHANGED"
+
+
+def test_failed_swap_keeps_original(db):
+    u = mk(db, diet="veg", budget=250)
+    core.add_to_cart(db, u, "d2")
+    assert code_of(core.add_to_cart, db, u, "d1", replace_dish_id="d2") == "BUDGET_EXCEEDED"
+    assert core.view_cart(db, u)["items"][0]["dish_id"] == "d2"

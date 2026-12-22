@@ -20,6 +20,48 @@ def reply(text):
 
 def plan(text, profile, cart, cap, previous):
     text = text.lower().strip(" .!?")
+    swap = re.fullmatch(
+        r"(?:swap|replace) (?:the )?(.+?) (?:for|with) (?:something )?(?:less spicy|milder)",
+        text,
+    )
+    if swap and (not previous or previous[0] == "get_menu"):
+        items = cart["items"]
+        matches = [
+            i
+            for i in items
+            if swap[1] in ("it", "this") or swap[1] in i["name"].lower()
+        ]
+        if len(matches) != 1:
+            return reply("Which single dish should I replace?")
+        if not previous:
+            return call("get_menu", restaurant_id=cart["restaurant_id"])
+        _, ok, menu = previous
+        if not ok or not menu["is_open"]:
+            return reply("I couldn't get an open menu. Your cart is unchanged.")
+        original = matches[0]
+        others = cart["total"] - original["line_total"]
+        ids = {i["dish_id"] for i in items}
+        candidates = [
+            d
+            for d in menu["dishes"]
+            if d["dish_id"] not in ids
+            and d["safe_for_you"]
+            and d["spice_level"] < original["spice_level"]
+            and others + original["quantity"] * d["price"] <= cap
+        ]
+        if not candidates:
+            return reply(
+                "No milder dish fits this cart and budget. Would you like to keep the current dish?"
+            )
+        dish = min(
+            candidates, key=lambda d: (d["spice_level"], -d["rating"], d["price"])
+        )
+        return call(
+            "add_to_cart",
+            dish_id=dish["dish_id"],
+            quantity=original["quantity"],
+            replace_dish_id=original["dish_id"],
+        )
     if previous:
         name, ok, data = previous
         if not ok:

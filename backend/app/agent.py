@@ -251,8 +251,8 @@ HOW TO WORK
   ("something nice") or refers to something that is not there ("make it two" with an empty cart). Otherwise act
   with sensible defaults: "spicy" = spice 3+, "light/mild" = spice 0-2, "for two" = 2 portions,
   "under N" = price limit, "in 30 minutes" = max_eta_minutes. Items must fit the user's stated limits.
-- Edit the cart with add_to_cart: "make it two" = mode "set", quantity 2; swapping = set the old dish to 0, add
-  the new one. One restaurant per cart.
+- Edit the cart with add_to_cart: "make it two" = mode "set", quantity 2; swapping = use replace_dish_id with the old ID
+  and keep its quantity. Never remove a line first for a swap. One restaurant per cart.
 - When the cart is ready, call preview_order and show the user the preview (items, quantities, total, ETA),
   then ask them to reply yes to place it. Never say an order is placed unless place_order returned success.
 - place_order is only available after the user confirms a preview. {"The user has just confirmed: call place_order now." if allow_place else "It is NOT available right now."}
@@ -416,7 +416,7 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                 last_error = None
                 if name == "search_restaurants":
                     options = [(r["name"], d) for r in data["restaurants"] for d in r["matching_dishes"]]
-                if name == "get_menu":
+                if name == "get_menu" and not local:
                     options = [(data["name"], d) for d in data["dishes"]] if data["is_open"] else []
                 if name == "view_cart":
                     verified_action = summarize(name, True, data)

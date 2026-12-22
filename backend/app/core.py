@@ -267,7 +267,8 @@ def _get_cart(db: Session, user: User, *, create=True) -> Cart:
 
 
 def add_to_cart(db: Session, user: User, dish_id: str, quantity: int = 1, mode: str = "add",
-                replace_cart: bool = False, max_total: Optional[float] = None) -> dict:
+                replace_cart: bool = False, max_total: Optional[float] = None,
+                replace_dish_id: Optional[str] = None) -> dict:
     """mode='add' adds `quantity` more; mode='set' sets the line to `quantity` (0 removes it)."""
     if mode not in ("add", "set"):
         raise ServiceError("INVALID_INPUT", "mode must be 'add' or 'set'")
@@ -281,6 +282,12 @@ def add_to_cart(db: Session, user: User, dish_id: str, quantity: int = 1, mode: 
     existing = next((i for i in cart.items if i.dish_id == dish_id), None)
     removing = mode == "set" and quantity == 0
 
+    old = None
+    if replace_dish_id is not None:
+        old = next((i for i in cart.items if i.dish_id == replace_dish_id), None)
+        if (not old or existing or removing or replace_cart or cart.restaurant_id != dish.restaurant_id
+                or quantity != old.quantity):
+            raise ServiceError("CART_CHANGED", "Review the original line and its quantity before swapping.")
     if not removing:  # removing something is always allowed; adding is where the rules bite
         rest = db.get(Restaurant, dish.restaurant_id)
         if not is_open_now(rest):
@@ -299,9 +306,11 @@ def add_to_cart(db: Session, user: User, dish_id: str, quantity: int = 1, mode: 
         if new_qty > MAX_LINE_QTY:
             raise ServiceError("INVALID_INPUT", "line quantity exceeds the limit")
         other_total = 0 if switching else sum(
-            db.get(Dish, i.dish_id).price * i.quantity for i in cart.items if i is not existing)
+            db.get(Dish, i.dish_id).price * i.quantity for i in cart.items if i is not existing and i is not old)
         cap = min(user.budget, max_total) if max_total is not None else user.budget
         enforce_budget(other_total + new_qty * dish.price, cap)
+        if old is not None:
+            cart.items.remove(old)
         if switching:
             cart.items.clear()
             existing = None
