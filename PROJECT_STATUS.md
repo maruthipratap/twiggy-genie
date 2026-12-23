@@ -54,3 +54,5 @@ The local planner now preserves the dish when the request specifies a restaurant
 ## Supplemental release checks
 
 The initial 14/15 run exposed unsupported cancellation. Explicit commands now use MCP with a verified order ID. All 15 supplemental scenarios and 61 Python tests passed locally. The official local benchmark remains 36/40. Mobile controls received larger tap targets. Pending checks include device speech input and a full model evaluation after rate limiting. No competition submission has been made.
+
+The public MCP check and live simulated cancellation passed on 3b65193. The browser retained an older stylesheet, so the mobile CSS URL now includes its revision.
