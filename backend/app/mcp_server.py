@@ -66,6 +66,7 @@ def search_restaurants(
     min_spice: Annotated[Optional[int], Field(ge=0, le=5, description="Spice level 0-5; use 3+ for 'spicy'")] = None,
     max_spice: Annotated[Optional[int], Field(ge=0, le=5, description="Use 1-2 for 'mild' / 'less spicy'")] = None,
     city: Annotated[Optional[str], Field(description="Defaults to the user's profile city")] = None,
+    favorites_only: Annotated[bool, Field(description="Only currently eligible past deliveries, most frequent first")] = False,
     open_now: bool = True,
     limit: Annotated[int, Field(ge=1, le=25)] = 8,
 ) -> SearchResult:
@@ -73,7 +74,7 @@ def search_restaurants(
     profile are applied automatically; unsafe dishes are never returned."""
     return SearchResult(**_run(ctx, core.search_restaurants, query=query, cuisine=cuisine, veg_only=veg_only,
                                max_price=max_price, min_rating=min_rating, max_eta_minutes=max_eta_minutes,
-                               min_spice=min_spice, max_spice=max_spice, city=city, open_now=open_now, limit=limit))
+                               min_spice=min_spice, max_spice=max_spice, city=city, open_now=open_now, limit=limit, favorites_only=favorites_only))
 
 
 @mcp.tool()

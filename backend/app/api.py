@@ -1,6 +1,9 @@
 """REST commerce API (what the Genie web app and the eval harness call)."""
 from __future__ import annotations
 
+import asyncio
+import json
+from fastapi.responses import StreamingResponse
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException
@@ -200,3 +203,36 @@ def order_cancel(order_id: str, u: User = Depends(current_user), db: Session = D
 def service_error_handler(_request, exc: ServiceError):
     from fastapi.responses import JSONResponse
     return JSONResponse(status_code=status_for(exc.code), content={"error": {"code": exc.code, "message": exc.message}})
+
+
+@router.get("/orders/{order_id}/events")
+async def order_events(order_id: str, authorization: Optional[str] = Header(None)):
+    """Authenticate every snapshot. No database connection is held while waiting."""
+    def snapshot():
+        with SessionLocal() as db:
+            user = current_user(authorization=authorization, db=db)
+            order = core.track_order(db, user, order_id)
+            return {key: order[key] for key in ("order_id", "status", "total")}
+
+    first = await asyncio.to_thread(snapshot)  # fail before streaming headers
+
+    async def events():
+        current = first
+        last = None
+        for tick in range(300):
+            if current["status"] != last:
+                last = current["status"]
+                yield "data: " + json.dumps(current) + "\n\n"
+            elif tick % 5 == 0:
+                yield ": keepalive\n\n"
+            if last in ("DELIVERED", "CANCELLED"):
+                return
+            await asyncio.sleep(2)
+            try:
+                current = await asyncio.to_thread(snapshot)
+            except (HTTPException, ServiceError):
+                return
+
+    return StreamingResponse(events(), media_type="text/event-stream", headers={
+        "Cache-Control": "no-store", "X-Accel-Buffering": "no",
+    })

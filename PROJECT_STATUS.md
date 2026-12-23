@@ -34,3 +34,7 @@ This single smoke test is separate from the earlier 36/40 hosted local run and 2
 ## December 23 benchmark and recovery
 
 The [Gemini-only run](evals/gemini-partial/results.md) stopped on 429 at ID 8. Five of eight attempts passed, with no detected violations and one runtime error. The two-portion cart was present but the preview never arrived. No additional paid calls were made. After the run, automatic recovery was covered with a simulated rate limit. The regression test requires one cart edit, one preview and explicit consent before placement. All 56 tests passed. The [local recheck](evals/local-recheck/results.md) passed 36/40 with zero measured violations, no errors and 5/5 confirmations. A full Gemini-only evaluation is still outstanding.
+
+## December 23 memory and tracking
+
+57 tests passed locally. Added authenticated SSE for the latest order, delivered-order preferences through MCP, and direct handling of common edits in automatic mode. The accelerated integration test observed all five stages, rejected missing and unrelated users, and verified a private suggestion in a fresh chat. Selection and doubling required zero model calls and created no additional order. No paid model benchmark was repeated.

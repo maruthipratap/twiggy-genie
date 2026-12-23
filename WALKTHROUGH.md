@@ -40,3 +40,7 @@ Use a fresh Bengaluru vegetarian account with peanut excluded. Try the request i
 ## Explain a real failure in one minute
 
 Open [intent 8](evals/gemini-partial/results.md). The user asked for chicken biryani for two. The cart had exactly two portions when the model provider returned HTTP 429. Retrying the request from the beginning could double the quantity. Show test_auto_rate_limit_after_edit_only_previews in backend/tests/test_agent.py. In auto mode the agent asks MCP for a fresh preview and waits for consent. The test simulates the error. The original model-only failure stays in the benchmark.
+
+## Demonstrate memory and tracking
+
+Place a simulated order early in the walkthrough. Show the live chat updates while explaining the tools. Delivery takes about 4½ minutes by default. Start a fresh chat with the same account and select My usual. Explain why cancelled orders do not count and a new allergy can remove a previous favorite. Pick “first one”, inspect the new preview, then stop before confirmation. A different fresh account has no such history.

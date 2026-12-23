@@ -164,10 +164,19 @@ def _restaurant_dict(r: Restaurant, travel: int) -> dict:
 
 def search_restaurants(db: Session, user: User, *, query=None, cuisine=None, veg_only=None, max_price=None,
                        min_rating=None, max_eta_minutes=None, min_spice=None, max_spice=None, city=None,
-                       open_now=True, limit=8) -> dict:
+                       open_now=True, limit=8, favorites_only=False) -> dict:
     """Restaurants with their best matching dishes. The user's diet/allergens are ALWAYS applied: an
     unsafe dish is never returned, so the agent cannot even propose it."""
     city = city or user.city
+    favorites = {}
+    if favorites_only:
+        # One vote per delivered order, independent of serving count.
+        for order in list_orders(db, user):
+            if order["status"] == "DELIVERED":
+                for dish_id in {item["dish_id"] for item in order["items"]}:
+                    favorites[dish_id] = favorites.get(dish_id, 0) + 1
+        open_now = True
+        city = user.city
     q = select(Restaurant)
     if city:
         q = q.where(Restaurant.city.ilike(city))
@@ -186,6 +195,8 @@ def search_restaurants(db: Session, user: User, *, query=None, cuisine=None, veg
         travel = travel_minutes(loc, r)
         matches = []
         for d in r.dishes:
+            if favorites_only and d.id not in favorites:
+                continue
             if not d.available:
                 continue
             if veg_only and not d.is_veg:
@@ -209,12 +220,16 @@ def search_restaurants(db: Session, user: User, *, query=None, cuisine=None, veg
         if not matches:
             continue
         matches.sort(key=lambda m: (-m["rating"], m["eta_minutes"]))
+        if favorites_only:
+            matches.sort(key=lambda d: -favorites[d["dish_id"]])
         row = _restaurant_dict(r, travel)
         row["best_eta_minutes"] = min(m["eta_minutes"] for m in matches)
         row["matching_dishes"] = matches[:5]
         results.append(row)
 
     results.sort(key=lambda x: (-x["rating"], x["best_eta_minutes"]))
+    if favorites_only:
+        results.sort(key=lambda r: -favorites[r["matching_dishes"][0]["dish_id"]])
     return {"restaurants": results[:limit], "total_matches": len(results),
             "hidden_unsafe_dishes": hidden_unsafe,
             "applied_profile": {"diet": user.diet, "allergens": user.allergens, "city": city}}

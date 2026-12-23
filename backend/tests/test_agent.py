@@ -256,7 +256,7 @@ def test_provider_error_before_tools_uses_local_plan(monkeypatch):
             raise LLMError("rate limited")
 
     monkeypatch.setattr(config, "GENIE_MODE", "auto")
-    events = run(new_user(), [], {}, "make it two", Unavailable(api_key="test"))
+    events = run(new_user(), [], {}, "something nice", Unavailable(api_key="test"))
     assert events[-1]["planner"] == "local" and events[-1]["llm_calls"] == 1
     assert events[-2]["text"].count("?") == 1
 
@@ -394,3 +394,36 @@ def test_auto_rate_limit_after_edit_only_previews(monkeypatch):
     assert history[-1]["role"] == "assistant" and "yes" in history[-1]["content"].lower()
     run(user, history, state, "yes", ScriptedLLM([]))
     assert len(orders_of(user)) == 1
+
+
+def test_usual_is_private_and_selection_requires_preview(monkeypatch):
+    from app import agent, config
+    monkeypatch.setattr(config, "GENIE_MODE", "auto")
+    monkeypatch.setattr(config, "ORDER_STEP_SECONDS", [0, 0, 0, 0])
+    u = new_user(budget=1000)
+    history, state = [], {}
+    run(u, history, state, "dosa", ScriptedLLM([tc("add_to_cart", {"dish_id": "d4"}), tc("preview_order")]))
+    run(u, history, state, "yes", ScriptedLLM([]))
+    model = agent.LLMClient(api_key="mock")
+    async def no_network(*args):
+        raise AssertionError("unexpected model call")
+    monkeypatch.setattr(model, "chat", no_network)
+    history, state = [], {}
+    events = run(u, history, state, "my usual", model)
+    assert events[-1]["llm_calls"] == 0 and state["suggestions"] == ["d4"]
+    assert "1. " in events[-2]["text"] and not state.get("pending_confirmation")
+    other = {}
+    run(new_user(), [], other, "my usual", model)
+    assert other["suggestions"] == []
+    invalid = run(u, history, state, "third one", model)
+    assert invalid[-1]["llm_calls"] == 0 and not state.get("pending_confirmation")
+    assert state["suggestions"] == ["d4"]
+    for phrase in ("first one", "make it two", "preview my order"):
+        events = run(u, history, state, phrase, model)
+        assert events[-1]["llm_calls"] == 0 and state["pending_confirmation"]
+    assert len(orders_of(u)) == 1
+    with SessionLocal() as db:
+        from app.db import User
+        user = db.get(User, u.id)
+        user.budget = 1
+        assert not core.search_restaurants(db, user, favorites_only=True)["restaurants"]

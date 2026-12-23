@@ -403,6 +403,21 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
 
         local = isinstance(llm, LLMClient) and (config.GENIE_MODE == "local" or
                                                 (config.GENIE_MODE == "auto" and not llm.api_key))
+        phrase = user_text.lower().strip(" .!?")
+        usual = phrase in {"my usual", "show my usual", "what's my usual", "my favorites",
+                           "my favourites", "show my favorites", "mera usual", "order my usual"}
+        choices_from_last_turn = state.pop("suggestions", [])
+        pick = re.fullmatch(r"(?:add |order )?(?:the |option )?(1|2|3|first|second|third)(?: one)?", phrase)
+        selected = None
+        if pick and choices_from_last_turn:
+            index = {"first": 1, "second": 2, "third": 3}.get(pick[1], pick[1])
+            if int(index) <= len(choices_from_last_turn):
+                selected = choices_from_last_turn[int(index) - 1]
+        simple = re.fullmatch(r"(?:show |view |preview )?(?:my |the )?cart|preview (?:my |the )?order|"
+                              r"make it (?:one|two|three|four|five|\d+)|track (?:my )?(?:last )?order|order status|show my cart and preview my order", phrase)
+        direct = config.GENIE_MODE != "model" and isinstance(llm, LLMClient)
+        if direct and (simple or usual or pick):
+            local = True
         previous = None
         recovered_preview = False
         for _ in range(MAX_STEPS):
@@ -426,7 +441,19 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
             if local:
                 if cart is None:
                     raise RuntimeError("Cart unavailable")
-                msg, u = plan(user_text, profile, cart, cap, previous), {}
+                if direct and usual and previous is None:
+                    msg = tool_message("search_restaurants", favorites_only=True, max_price=cap)
+                elif direct and selected and previous is None:
+                    msg = tool_message("add_to_cart", dish_id=selected, quantity=1)
+                elif direct and pick and not selected:
+                    state["suggestions"] = choices_from_last_turn
+                    msg = {"content": "Which listed dish would you like?" if choices_from_last_turn else
+                           "Which dish do you mean? Ask for suggestions first."}
+                elif direct and usual:
+                    msg = {"content": ""}
+                else:
+                    msg = plan(user_text, profile, cart, cap, previous)
+                u = {}
             usage["prompt_tokens"] += u.get("prompt_tokens", 0)
             usage["completion_tokens"] += u.get("completion_tokens", 0)
             clean = _clean_assistant(msg)
@@ -518,10 +545,17 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
             final_text = verified_action
         elif options is not None:
             # Display only records the tools returned. The LLM never writes a receipt.
-            choices = [f"{d['name']} at {r} · Rs {d['price']:g} · {d['eta_minutes']} min"
-                       for r, d in options[:3]]
+            if direct and usual:
+                options = [(r["name"], r["matching_dishes"][0]) for r in data["restaurants"]
+                           if r["matching_dishes"]]
+            state["suggestions"] = [d["dish_id"] for _, d in options[:3]]
+            choices = [f"{i}. {d['name']} at {r} · Rs {d['price']:g} · {d['eta_minutes']} min"
+                       for i, (r, d) in enumerate(options[:3], 1)]
             final_text = ("\n".join(choices) + "\nWhich would you like?" if choices else
                           "No matching dishes were found. Would you like a different cuisine?")
+            if direct and usual:
+                final_text = ("From your delivered orders, most frequent first.\n" + final_text
+                              if choices else "No past deliveries match your current preferences and budget. What would you like instead?")
         elif local:
             final_text = final_text or "What dish would you like?"
         else:

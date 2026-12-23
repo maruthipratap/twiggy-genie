@@ -111,3 +111,9 @@ Set a quota with the provider before entering GEMINI_API_KEY in Render Environme
 Auto mode allows five model requests per rolling minute and 60 per rolling day per process, with up to 1,024 output tokens per request. Worker restarts reset the counters. Multiple workers have separate counters. These are request limits, not a billing guarantee. A 429 pauses model access for a minute. A failed first model step can use the local planner. If the provider fails directly after a successful nonempty cart edit, auto mode requests a preview once. Inspect the current cart before retrying any failed action. Explicit checkout stays in code.
 
 For a Bengaluru vegetarian demo with a ₹900 profile budget try “mujhe teekha dosa 800 ke andar order kar do”, “isko do kar do”, then “dosa ki jagah kuch kam teekha do”. Review the latest total before saying yes. Hinglish support covers selected phrases.
+
+## Personal suggestions and live delivery
+
+After a simulated delivery, start a new chat as the same user. Choose **My usual**, then say “first one” and “make it two”. The agent checks the current cart total and asks for a new confirmation. Exact cart, tracking and selection commands in auto mode avoid model requests. Free-form requests can still use Gemini. On a fresh account the assistant asks what you would like instead.
+
+The latest active order streams into chat through GET /api/orders/{order_id}/events using the Authorization header. To reproduce the integration test use a disposable seeded database with GENIE_MODE=local and ORDER_STEP_SECONDS=3,3,3,3 on the server. In another backend terminal run `python -m scripts.delivery_smoke http://127.0.0.1:8000`. The test creates two simulated users and one order.

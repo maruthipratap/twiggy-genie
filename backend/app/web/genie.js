@@ -19,14 +19,55 @@ function showCart(c) {
     [c.restaurant_name, ...c.items.map(i => i.quantity+" × "+i.name+" · ₹"+i.line_total),
       "Total ₹"+c.total+" · "+c.eta_minutes+" min", ...c.warnings].join("\n")
 }
+let watch, refreshId = 0
+const finished = o => ["CANCELLED","DELIVERED"].includes(o.status)
+const seen = new Map()
+function renderOrder(o){
+  if(!o){ el("orders").textContent="No orders yet"; return }
+  const status=o.status.replaceAll("_"," ")
+  el("orders").textContent=o.order_id+" · ₹"+o.total+"\n"+status
+  if(seen.get(o.order_id)!==o.status && (seen.has(o.order_id)||!finished(o)))
+    line("Order "+o.order_id+" · "+status)
+  seen.set(o.order_id,o.status)
+}
+async function followOrder(order,signal){
+  try {
+    const response=await fetch("/api/orders/"+encodeURIComponent(order.order_id)+"/events",{headers:headers(),signal})
+    if(!response.ok) throw Error("Tracking unavailable")
+    const reader=response.body.pipeThrough(new TextDecoderStream()).getReader()
+    let buffer=""
+    while(!signal.aborted){
+      const {value,done}=await reader.read()
+      if(done || signal.aborted) break
+      buffer+=value
+      const frames=buffer.split("\n\n")
+      buffer=frames.pop()
+      for(const frame of frames){
+        if(!frame.startsWith("data: ")) continue
+        const update=JSON.parse(frame.slice(6))
+        if(update.order_id!==order.order_id) continue
+        renderOrder(update)
+        if(finished(update)) return
+      }
+    }
+  }catch(error){
+    if(signal.aborted) return
+  }
+  if(!signal.aborted) timer=setTimeout(()=>refresh().catch(report),8000)
+}
 async function refresh(){
+  const id=++refreshId
   const [cart,orders] = await Promise.all([api("cart"),api("orders")])
+  if(id!==refreshId) return
   showCart(cart)
-  const o = orders[0]
-  el("orders").textContent = o ? o.order_id+" · ₹"+o.total+"\n"+o.status.replaceAll("_"," ") : "No orders yet"
   clearTimeout(timer)
-  if (o && !["CANCELLED","DELIVERED"].includes(o.status))
-    timer = setTimeout(() => refresh().catch(report), 8000)
+  watch?.abort()
+  const order=orders[0]
+  renderOrder(order)
+  if(order && !finished(order)){
+    watch=new AbortController()
+    followOrder(order,watch.signal)
+  }
 }
 function report(error){el("notice").textContent=error.message}
 el("exit").onclick = () => location.reload()
