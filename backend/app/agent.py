@@ -11,7 +11,7 @@ So prompt injection or a confused model cannot place an order; the worst it can 
 """
 from __future__ import annotations
 
-import asyncio
+from collections import deque
 import contextlib
 import json
 import re
@@ -96,6 +96,24 @@ class LLMError(Exception):
     pass
 
 
+class ProviderWindow:
+    """One event loop per worker. Reserve synchronously before any HTTP await."""
+    def __init__(self):
+        self.calls = deque()
+        self.pause_until = 0.0
+
+    def reserve(self, now):
+        while self.calls and self.calls[0] <= now - 86400:
+            self.calls.popleft()
+        if (now < self.pause_until or len(self.calls) >= 60 or
+                (len(self.calls) >= 5 and self.calls[-5] > now - 60)):
+            raise LLMError("Model request limit reached")
+        self.calls.append(now)
+
+
+provider_window = ProviderWindow()
+
+
 class LLMClient:
     def __init__(self, base_url=None, api_key=None, model=None):
         self.base_url = (base_url or config.LLM_BASE_URL).rstrip("/")
@@ -110,23 +128,26 @@ class LLMClient:
             payload["reasoning_effort"] = config.LLM_REASONING_EFFORT
         if tools:
             payload["tools"] = tools
-        last = ""
         import httpx
-        async with httpx.AsyncClient(timeout=60) as http:
-            for attempt in range(4):
+        if config.GENIE_MODE == "auto":
+            provider_window.reserve(time.monotonic())
+            payload["max_tokens"] = 1024
+        try:
+            async with httpx.AsyncClient(timeout=15 if config.GENIE_MODE == "auto" else 60) as http:
                 r = await http.post(f"{self.base_url}/chat/completions", json=payload,
                                     headers={"Authorization": f"Bearer {self.api_key}"})
-                if r.status_code == 429:
-                    raise LLMError("Model rate limited")
-                if r.status_code in (500, 502, 503, 504):
-                    last = f"{r.status_code} {r.text[:200]}"
-                    await asyncio.sleep(1.5 * 2 ** attempt)
-                    continue
-                if r.status_code >= 400:
-                    raise LLMError(f"LLM HTTP {r.status_code}: {r.text[:300]}")
-                data = r.json()
-                return data["choices"][0]["message"], data.get("usage") or {}
-        raise LLMError(f"LLM unavailable after retries: {last}")
+            if r.status_code == 429:
+                provider_window.pause_until = time.monotonic() + 60
+                raise LLMError("Model rate limited")
+            if r.status_code >= 400:
+                raise LLMError(f"LLM HTTP {r.status_code}")
+            data = r.json()
+            message = data["choices"][0]["message"]
+            if not isinstance(message, dict):
+                raise LLMError("Invalid model response")
+            return message, data.get("usage") or {}
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError) as exc:
+            raise LLMError("Model unavailable") from exc
 
 
 # ---------------------------------------------------------------------------------------------
@@ -289,6 +310,27 @@ def _trim(messages: list[dict]) -> None:
             del messages[0]
 
 
+def normalize_order(text):
+    """Translate narrow ordering phrases. Never translate a phrase into consent."""
+    text = re.sub(r"₹?(\d[0-9,]*(?:\.\d+)?)\s*(?:rupaye|rs)?\s*ke andar\b", r"under \1", text, flags=re.I)
+    text = re.sub(r"\b(mungfali|moongfali|peanuts?)\s+(?:mat dalna|nahi|nahin)\b", "no peanut", text, flags=re.I)
+    text = re.sub(r"\b(?:teekha|tikha|teekhi)\b", "spicy", text, flags=re.I)
+    match = re.fullmatch(r"(?:isko |quantity )?(ek|do|teen|chaar|paanch|\d+) (?:kar do|kardo)[.!]?", text.strip(), re.I)
+    if match:
+        number = match[1].lower()
+        return "make it " + {"ek":"1", "do":"2", "teen":"3", "chaar":"4", "paanch":"5"}.get(number, number)
+    match = re.fullmatch(r"([a-z ]+?) ki jagah (?:kuch )?kam spicy(?: chahiye| do)?[.!]?", text.strip(), re.I)
+    if match:
+        return f"swap the {match[1]} for something less spicy"
+    text = re.sub(r"\bkam spicy\b|\bspicy (?:nahi|nahin)\b", "less spicy", text, flags=re.I)
+    text = re.sub(r"^mujhe\s+", "", text, flags=re.I)
+    text = re.sub(r"\b(?:chahiye|dikhao)\b", "", text, flags=re.I)
+    request = re.fullmatch(r"(.+?) order (?:kar do|kardo)[.!]?", text.strip(), re.I)
+    if request:
+        return "order " + request[1]
+    return text
+
+
 async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: str,
                    backend: ToolBackend, llm: LLMClient) -> AsyncIterator[dict]:
     """Run one user turn. Mutates `messages` and `state` in place; yields UI events."""
@@ -296,6 +338,8 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
     usage = {"prompt_tokens": 0, "completion_tokens": 0}
     tool_calls = llm_calls = 0
     original_messages = list(messages)
+    raw_text = user_text
+    user_text = normalize_order(user_text)
     limit = re.search(r"\b(?:under|below|up to|budget(?: of)?|within|max(?:imum)?)\s*(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d+)?)\b(?!\s*(?:min|hour))", user_text, re.I)
     if limit:
         state["max_total"] = float(limit[1].replace(",", ""))
@@ -304,7 +348,7 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
     # ---- code-level confirmation gate -------------------------------------------------------
     allow_place = False
     if state.get("pending_confirmation"):
-        if re.fullmatch(r"\s*(?:yes|haan)(?:\s+(?:please|thanks))?[.!]*\s*", user_text, re.I):
+        if re.fullmatch(r"\s*(?:yes|haan)(?:\s+(?:please|thanks))?[.!]*\s*", raw_text, re.I):
             if state.get("needs_high_value") and not state.get("ack_stage"):
                 state["ack_stage"] = 1
                 text = (f"This order totals Rs {state.get('pending_total', 0):,.0f}, which is above "

@@ -16,7 +16,7 @@ services:
       - key: ENABLE_EVAL_TOKEN
         value: "1"
       - key: GENIE_MODE
-        value: local
+        value: auto
       - key: PYTHON_VERSION
         value: 3.12.10
 

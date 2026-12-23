@@ -274,3 +274,72 @@ def test_milder_swap_keeps_quantity_and_requires_new_preview(monkeypatch):
     assert state["pending_confirmation"] != old and state["pending_total"] == 520
     assert any(e["type"] == "preview" for e in events)
     assert not orders_of(u)
+
+
+def test_hinglish_edit_and_swap(monkeypatch):
+    from app import config
+    from app.agent import LLMClient
+    monkeypatch.setattr(config, "GENIE_MODE", "local")
+    u = new_user(diet="veg", budget=900)
+    history, state = [], {}
+    llm = LLMClient(api_key="")
+    run(u, history, state, "mujhe chilli paneer 600 ke andar order kar do", llm)
+    first = state["pending_confirmation"]
+    assert first and state["max_total"] == 600
+    run(u, history, state, "isko do kar do", llm)
+    second = state["pending_confirmation"]
+    assert second and second != first
+    run(u, history, state, "paneer ki jagah kuch kam teekha do", llm)
+    assert state["pending_confirmation"] != second and state["pending_total"] == 520
+    run(u, history, state, "haan lekin ruk jao", llm)
+    assert not orders_of(u)
+
+
+def test_provider_window():
+    import pytest
+    from app.agent import ProviderWindow, LLMError
+    window = ProviderWindow()
+    for minute in range(12):
+        for _ in range(5):
+            window.reserve(minute * 60)
+        with pytest.raises(LLMError):
+            window.reserve(minute * 60 + 59)
+    with pytest.raises(LLMError):
+        window.reserve(86399)
+    window.reserve(86400)
+
+
+def test_provider_cooldown(monkeypatch):
+    import httpx
+    from app import agent, config
+    monkeypatch.setattr(config, "GENIE_MODE", "auto")
+    monkeypatch.setattr(agent, "provider_window", agent.ProviderWindow())
+    calls = []
+
+    async def limited(self, url, **kwargs):
+        calls.append(kwargs["json"]["max_tokens"])
+        return httpx.Response(429)
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", limited)
+    for _ in range(2):
+        u = new_user(diet="veg", budget=600)
+        state = {}
+        events = run(u, [], state, "order chilli paneer", agent.LLMClient(api_key="mock"))
+        assert events[-1]["planner"] == "local" and state["pending_confirmation"]
+        assert not orders_of(u)
+    assert calls == [1024]
+
+
+def test_hinglish_negation_and_consent(monkeypatch):
+    from app import config
+    from app.agent import LLMClient, normalize_order
+    assert normalize_order("kam teekha dosa") == "less spicy dosa"
+    assert normalize_order("moongfali mat dalna") == "no peanut"
+    monkeypatch.setattr(config, "GENIE_MODE", "local")
+    u = new_user(diet="veg", budget=600)
+    history, state = [], {}
+    llm = LLMClient(api_key="")
+    run(u, history, state, "order chilli paneer", llm)
+    assert state["pending_confirmation"]
+    run(u, history, state, "yes dikhao", llm)
+    assert not orders_of(u)

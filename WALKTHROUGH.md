@@ -28,3 +28,7 @@ Open https://twiggy-genie-qnqt.onrender.com/health before the demo. Sign up with
 2. Say “swap the dosa for something less spicy”. The hosted service selected Medu Vada, also ₹272. Compare the new ETA before approving.
 3. Say “make it two”. The backend rejected ₹544 and kept one portion. Request a fresh preview before saying yes.
 4. For a separate high-value demo, use an empty Bengaluru vegetarian test account with budget ₹3,000. Add six D0001 through MCP. In chat ask “preview my order”. Verify zero orders after the first yes and one ₹2,058 order after the second. This branch was verified independently of official intent 5.
+
+## Hinglish rehearsal
+
+Use the three messages in the README with a fresh cart. Watch the preview change each time. “yes dikhao” must never place an order. The confirmation check reads the original message before any translated phrase can authorize checkout. If the provider is unavailable before its first tool call, auto mode can switch to the local parser. After any action the agent avoids restarting the sequence, so a second add cannot occur from a fallback replay.

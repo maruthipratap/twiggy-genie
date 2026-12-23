@@ -8,7 +8,7 @@ Deadline 27 December 23:59 IST. Baseline ec1ef79. Main includes the authenticate
 | M2 | Verified 120 restaurant and 3,000 dish IDs. Browser order reached DELIVERED. Cancellation exercised separately | Address text uses city centroid unless coordinates supplied. |
 | M3 | Python MCP SDK exercised all eight tools, schemas, auth, rejection, preview, placement and replay on both engines | Remote SDK passed over public HTTPS. Inspector remains optional. |
 | M4 | Gemini previewed a ₹272 dosa at 23 min. Browser yes placed exactly one simulated order. Tracking worked. | Hosted swap, cart persistence during redeploy and double yes verified. More free-form edits and Hinglish coverage remain. Local planner has limited vocabulary. |
-| M5 | 49 pytest cases passed overall. Eight flagged descriptions, 120,000 dish/profile checks. Two simultaneous ₹2,058 checkouts produced one 201 and one 409 on both engines. | External clients are responsible for collecting human consent. |
+| M5 | 53 pytest cases passed overall. Eight flagged descriptions, 120,000 dish/profile checks. Two simultaneous ₹2,058 checkouts produced one 201 and one 409 on both engines. | External clients are responsible for collecting human consent. |
 | M6 | 36/40 on both hosted PostgreSQL and Codespace SQLite via real chat and MCP. Hosted p50 1.11 s, p95 1.96 s. No recorded violations, 5/5 confirmation flows. Separate Gemini diagnostic 2/2 | HTTP 429 interrupted full Gemini attempt. Do not combine the reports. |
 
 ## Release priorities
@@ -16,3 +16,7 @@ Deadline 27 December 23:59 IST. Baseline ec1ef79. Main includes the authenticate
 1. Live at https://twiggy-genie-qnqt.onrender.com. Public HTTPS health, authenticated MCP, browser preview and confirmation, high-value and concurrent placement passed. Render PostgreSQL 18 expires 22 January 2027. The free service can take 50 seconds or more to wake.
 2. Before judging open /health to wake the service. Check CI, review the four local failures and rehearse WALKTHROUGH.md. Rerun the model-only benchmark when quota permits.
 3. Freeze changes by 26 December and reserve the final day for submission issues. No submission yet.
+
+## December 23 follow-up
+
+53 local tests passed, including mixed-language edits, raw consent checks, mocked HTTP 429 and rolling provider limits. The blueprint now uses auto mode. Without a hosting key it stays local. Verify model usage on the hosted chat after configuring the secret. The earlier 36/40 report measures the local planner only.

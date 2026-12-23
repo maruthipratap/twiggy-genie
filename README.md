@@ -4,7 +4,7 @@ Order from the official India AI Open food catalogue through a browser conversat
 
 [Open Twiggy Genie](https://twiggy-genie-qnqt.onrender.com/) · [Health check](https://twiggy-genie-qnqt.onrender.com/health) · [Public Streamable HTTP endpoint](https://twiggy-genie-qnqt.onrender.com/mcp)
 
-**Release status** The hosted demo runs the local natural-language planner over MCP with Render PostgreSQL. Gemini was tested separately in Codespaces. The free service may need 50 seconds or longer to wake. Open the health check before connecting. The free database expires January 22, 2027. Export or migrate before that date. Use demo data only. See [project status](PROJECT_STATUS.md), [architecture](ARCHITECTURE.md) and [walkthrough](WALKTHROUGH.md).
+**Release status** The hosted 40-intent report used the local natural-language planner over MCP with Render PostgreSQL. Gemini was tested separately in Codespaces. The free service may need 50 seconds or longer to wake. Open the health check before connecting. The free database expires January 22, 2027. Export or migrate before that date. Use demo data only. See [project status](PROJECT_STATUS.md), [architecture](ARCHITECTURE.md) and [walkthrough](WALKTHROUGH.md).
 
 ## Run in Codespaces
 
@@ -57,7 +57,7 @@ python -m scripts.mcp_smoke "$BASE"
 
 ## Deployment
 
-Use render.yaml from the repository root or configure a Python web service with root backend. The blueprint creates a free Render PostgreSQL database with private service access and runs GENIE_MODE=local to limit public spending. For manual deployment, use a fresh PostgreSQL database such as Neon with TLS. To enable the model after setting quotas, set GEMINI_API_KEY in hosting secrets and change GENIE_MODE to auto in the blueprint. Check free database expiration and export before it expires. Leave ENABLE_EVAL_TOKEN=1 for the competition. Review hosting fees and usage limits before provisioning.
+Use render.yaml from the repository root or configure a Python web service with root backend. The blueprint creates a free Render PostgreSQL database with private service access and uses GENIE_MODE=auto with local planning until a key is supplied. For manual deployment, use a fresh PostgreSQL database such as Neon with TLS. To enable the model after setting quotas, add GEMINI_API_KEY in hosting secrets with GENIE_MODE=auto. Check free database expiration and export before it expires. Leave ENABLE_EVAL_TOKEN=1 for the competition. Review hosting fees and usage limits before provisioning.
 
 - Build with `python -m pip install -r requirements.txt`.
 - Start with `python -m scripts.bootstrap && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
@@ -98,3 +98,11 @@ The runner creates fresh profiles, streams chat, inspects persisted carts and or
 ## AI usage
 
 Claude assisted with the initial backend, Gemini agent, tests and evaluation runner. Codex reviewed the handover and implemented checkout changes, browser client, catalogue checks, grader revisions, workflow, deployment configuration and documentation. Human review and live validation are pending.
+
+## Bounded Gemini demo
+
+Set a quota with the provider before entering GEMINI_API_KEY in Render Environment. Use simulated data only. Auto mode sends user conversation, profile context and tool results to the configured model provider. Local mode keeps planning inside the application. Use GENIE_MODE=local to disable provider calls.
+
+Auto mode allows five model requests per rolling minute and 60 per rolling day per process, with up to 1,024 output tokens per request. Worker restarts reset the counters. Multiple workers have separate counters. These are request limits, not a billing guarantee. A 429 pauses model access for a minute. A failed first model step can use the local planner. After a tool action, inspect the cart before retrying. Explicit checkout stays in code.
+
+For a Bengaluru vegetarian demo with a ₹900 profile budget try “mujhe chilli paneer 600 ke andar order kar do”, “isko do kar do”, then “paneer ki jagah kuch kam teekha do”. Review the latest total before saying yes. Hinglish support covers selected phrases.
