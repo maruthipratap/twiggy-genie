@@ -21,7 +21,7 @@ from typing import Any, AsyncIterator, Optional, Protocol
 
 
 from . import config
-from .local_planner import plan
+from .local_planner import call as tool_message, plan
 
 MAX_STEPS = 8
 MAX_HISTORY = 40
@@ -96,6 +96,10 @@ class LLMError(Exception):
     pass
 
 
+class ModelRateLimited(LLMError):
+    pass
+
+
 class ProviderWindow:
     """One event loop per worker. Reserve synchronously before any HTTP await."""
     def __init__(self):
@@ -138,7 +142,7 @@ class LLMClient:
                                     headers={"Authorization": f"Bearer {self.api_key}"})
             if r.status_code == 429:
                 provider_window.pause_until = time.monotonic() + 60
-                raise LLMError("Model rate limited")
+                raise ModelRateLimited("Model rate limited")
             if r.status_code >= 400:
                 raise LLMError(f"LLM HTTP {r.status_code}")
             data = r.json()
@@ -400,6 +404,7 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
         local = isinstance(llm, LLMClient) and (config.GENIE_MODE == "local" or
                                                 (config.GENIE_MODE == "auto" and not llm.api_key))
         previous = None
+        recovered_preview = False
         for _ in range(MAX_STEPS):
             offered = to_openai_tools(all_tools, allow_place)
             if not local:
@@ -408,9 +413,16 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                     msg, u = await llm.chat([{"role": "system", "content": build_system(profile, cart, allow_place)}]
                                             + messages, offered)
                 except LLMError:
-                    if config.GENIE_MODE != "auto" or previous is not None:
-                        raise  # never restart an in-progress tool sequence
-                    local = True
+                    if config.GENIE_MODE != "auto":
+                        raise
+                    if previous is None:
+                        local = True
+                    elif previous[:2] == ("add_to_cart", True) and cart and not cart["is_empty"]:
+                        # Never replay a cart edit. Request a fresh, backend-validated preview only.
+                        recovered_preview = True
+                        msg, u = tool_message("preview_order"), {}
+                    else:
+                        raise
             if local:
                 if cart is None:
                     raise RuntimeError("Cart unavailable")
@@ -481,6 +493,10 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                     yield {"type": "preview", "preview": {k: v for k, v in data.items() if k != "confirmation_id"}}
                 elif name in ("track_order", "cancel_order"):
                     yield {"type": "order", "order": data}
+            if recovered_preview or preview_this_turn is not None:
+                # The verified preview supplies the entire reply, including the consent prompt.
+                messages.append({"role": "assistant", "content": ""})
+                break
         else:
             final_text = "I'm taking too long on this one. Could you tell me a bit more precisely what you'd like?"
 
@@ -524,10 +540,13 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
         if messages[-1]["role"] == "assistant" and not messages[-1].get("tool_calls"):
             messages[-1]["content"] = final_text
         yield {"type": "text", "text": final_text}
-        yield {"type": "done", "planner": "local" if local else "model", "tool_calls": tool_calls, "llm_calls": llm_calls, "usage": usage,
+        yield {"type": "done", "planner": "local" if local else "model",
+               "recovered_preview": recovered_preview, "tool_calls": tool_calls, "llm_calls": llm_calls, "usage": usage,
                "latency_ms": int((time.time() - t0) * 1000)}
     except Exception as e:  # keep history consistent: a failed turn leaves no half-written messages
         messages[:] = original_messages
         if state.get("pending_confirmation"):
             state.update(pending_confirmation=None, needs_high_value=False, ack_stage=0)
-        yield {"type": "error", "message": "Turn failed. Check the cart before retrying."}
+        message = ("Model rate limited. Check the cart before retrying."
+                   if isinstance(e, ModelRateLimited) else "Turn failed. Check the cart before retrying.")
+        yield {"type": "error", "message": message, "usage": usage, "llm_calls": llm_calls}

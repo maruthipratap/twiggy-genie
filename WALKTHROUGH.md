@@ -36,3 +36,7 @@ Use the three messages in the README with a fresh vegetarian Bengaluru cart and 
 ## Showing live model usage
 
 Use a fresh Bengaluru vegetarian account with peanut excluded. Try the request in the [live Gemini check](PROJECT_STATUS.md#live-gemini-check). In the chat stream inspect the final done event for planner, llm_calls and usage. A local response can follow a failed provider request, so a positive call count alone does not establish model success. Explain the 36/40 local evaluation separately. Use simulated data and allow time for the free instance to wake up.
+
+## Explain a real failure in one minute
+
+Open [intent 8](evals/gemini-partial/results.md). The user asked for chicken biryani for two. The cart had exactly two portions when the model provider returned HTTP 429. Retrying the request from the beginning could double the quantity. Show test_auto_rate_limit_after_edit_only_previews in backend/tests/test_agent.py. In auto mode the agent asks MCP for a fresh preview and waits for consent. The test simulates the error. The original model-only failure stays in the benchmark.

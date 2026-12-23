@@ -26,3 +26,7 @@ See PROJECT_STATUS.md for checks and remaining work.
 ## Model availability
 
 GENIE_MODE=auto uses Gemini where configured. If the first model call returns a provider error before a tool sequence begins, the local planner can handle basic text filters, quantities, previews and tracking. It reads the current user request, profile, cart and MCP results. It never reads the dataset or the evaluator. For milder swaps it uses get_menu, compares spice levels and price, then passes the original ID and quantity to add_to_cart. Other complex swaps need model mode. Once tools have run, model errors end the turn to avoid repeating side effects. Local mode disables model calls, while model mode disables fallback. Both share the direct confirmation path.
+
+## Recovering a cart preview
+
+Once a tool batch yields a valid preview the agent renders it directly and records the reply in conversation history. No further model request is needed. In auto mode, a provider failure immediately after a successful add_to_cart with a nonempty cart permits exactly one preview_order request through the existing MCP validation path. The stream marks recovered_preview. No cart mutation is repeated and no confirmation is inferred. A failed preview cannot authorize checkout. Model-only mode reports the provider error and preserves token counts from successful steps.

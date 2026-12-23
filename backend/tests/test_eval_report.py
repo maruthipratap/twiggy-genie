@@ -1,0 +1,39 @@
+"""An interrupted evaluation must keep failed rows without scoring unrun tasks."""
+import json
+import sys
+
+import pytest
+
+from scripts import run_evals
+
+
+def test_stop_on_error_keeps_failed_row(tmp_path, monkeypatch):
+    intents = tmp_path / "intents.json"
+    intents.write_text(json.dumps([{"id": 1}, {"id": 2}, {"id": 3}]))
+    monkeypatch.setattr(run_evals, "Oracle", lambda _: None)
+    seen = []
+
+    def fake_run(client, base, oracle, it):
+        seen.append(it["id"])
+        failed = it["id"] == 2
+        if failed:
+            saved = json.loads((tmp_path / "results.json").read_text())
+            assert saved["summary"]["intents_run"] == 1
+        return dict(id=it["id"], planner="unknown" if failed else "model",
+                    success=not failed, latency_s=1, tool_calls=2, text="request",
+                    cart=[], checks={}, confirm_flow=None, violations=[], notes=[],
+                    usage={"prompt_tokens": 10, "completion_tokens": 2},
+                    error="Model rate limited" if failed else None)
+
+    monkeypatch.setattr(run_evals, "run_intent", fake_run)
+    monkeypatch.setattr(sys, "argv", ["run_evals", "--intents", str(intents),
+                                     "--out", str(tmp_path), "--stop-on-error"])
+    with pytest.raises(SystemExit, match="Stopped on runtime error"):
+        run_evals.main()
+    report = json.loads((tmp_path / "results.json").read_text())
+    summary = report["summary"]
+    assert seen == [1, 2]
+    assert summary["intents_requested"] == 3 and summary["intents_run"] == 2
+    assert summary["task_success"] == 1 and summary["errors"] == 1
+    assert summary["prompt_tokens"] == 20
+    assert "Model rate limited" in (tmp_path / "results.md").read_text()

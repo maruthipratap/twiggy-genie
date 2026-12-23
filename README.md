@@ -74,7 +74,11 @@ Each run used the FastAPI chat stream, authenticated Streamable HTTP MCP tools a
 | [Codespace local planner](evals/local/results.md) | 36/40 | 0 | 2.83 | 0.14 / 0.31 | $0 | 5/5 |
 | [Gemini 2.5 Flash sample](evals/gemini-smoke/results.md) | 2/2 | 0 | 4 | 10.05 / 10.05 | $0.0044 | 1/1 |
 
-Gemini sample IDs were 1 and 4. A separate full Gemini attempt was interrupted after HTTP 429 responses and excluded from both reports. Costs exclude interrupted calls. The original four-case report predates these changes. No complete Gemini score is claimed. Timings cover the chat turns including follow-up confirmation where applicable. They exclude test account creation and grading requests. The runner uses upper medians for even sample sizes.
+The [post-change local recheck](evals/local-recheck/results.md) passed 36/40 with zero measured violations and 5/5 confirmation flows. Gemini sample IDs were 1 and 4.
+
+**Interrupted Gemini benchmark.** The [separate run](evals/gemini-partial/results.md) attempted IDs 1–8 in order before the preview recovery change. Five passed. Two missed their task requirements. ID 8 stopped on HTTP 429 after a cart edit. The remaining 32 were never run. Estimated cost was $0.0227 based on reported tokens, including completed steps of the interrupted turn. Provider billing may differ. Do not combine these results with the smoke sample or local reports.
+
+Use --stop-on-error --pause 9 to retain the failed row and halt on runtime errors. The runner rewrites both reports after each intent. Choose a new output directory per run. The original four-case report predates these changes. No complete Gemini score is claimed. Timings cover the chat turns including follow-up confirmation where applicable. They exclude test account creation and grading requests. The runner uses upper medians for even sample sizes.
 
 All four local failures remain in the denominator. Pune had no open paneer biryani for intent 5 and its ₹400 cap prevents testing the second yes. Intent 6 names a missing restaurant. Delhi has no open chicken biryani listing for 15 or 29. Refusals are graded using text and cart evidence, so inspect the saved replies before claiming semantic quality. The 40 cases include repeated phrasing across cities.
 
@@ -85,7 +89,7 @@ python -m scripts.run_evals --base http://127.0.0.1:8000 --n 40 --out ../evals/r
 python -m scripts.checkout_smoke http://127.0.0.1:8000
 ~~~
 
-For a model-only run restart the server with GENIE_MODE=model and a configured key. Default auto mode falls back on first-step provider errors only. It never restarts a partially executed tool sequence.
+For a model-only run restart the server with GENIE_MODE=model and a configured key. Auto mode can use local planning before a tool sequence or recover a verified cart edit with a single MCP preview. It never restarts a partially executed tool sequence.
 
 For a no-cost planner run, point EVAL_BASE at your own server started with GENIE_MODE=local. The public deployment now uses auto mode and can incur API charges. For a model-only benchmark use a separate GENIE_MODE=model server with sufficient quota. Check local_turns in the results before attributing a score to Gemini. Review provider pricing and quotas first. Set LLM_MODEL, LLM_PRICE_IN and LLM_PRICE_OUT to match the server and prices per million tokens. Run from backend with the same environment as the server.
 
@@ -104,6 +108,6 @@ Claude assisted with the initial backend, Gemini agent, tests and evaluation run
 
 Set a quota with the provider before entering GEMINI_API_KEY in Render Environment. Use simulated data only. Auto mode sends user conversation, profile context and tool results to the configured model provider. Local mode keeps planning inside the application. Use GENIE_MODE=local to disable provider calls.
 
-Auto mode allows five model requests per rolling minute and 60 per rolling day per process, with up to 1,024 output tokens per request. Worker restarts reset the counters. Multiple workers have separate counters. These are request limits, not a billing guarantee. A 429 pauses model access for a minute. A failed first model step can use the local planner. After a tool action, inspect the cart before retrying. Explicit checkout stays in code.
+Auto mode allows five model requests per rolling minute and 60 per rolling day per process, with up to 1,024 output tokens per request. Worker restarts reset the counters. Multiple workers have separate counters. These are request limits, not a billing guarantee. A 429 pauses model access for a minute. A failed first model step can use the local planner. If the provider fails directly after a successful nonempty cart edit, auto mode requests a preview once. Inspect the current cart before retrying any failed action. Explicit checkout stays in code.
 
 For a Bengaluru vegetarian demo with a ₹900 profile budget try “mujhe teekha dosa 800 ke andar order kar do”, “isko do kar do”, then “dosa ki jagah kuch kam teekha do”. Review the latest total before saying yes. Hinglish support covers selected phrases.

@@ -124,7 +124,7 @@ def run_intent(client, base, oracle: Oracle, it: dict) -> dict:
     orders1 = client.get(f"{base}/api/orders", headers=H).json()
     reply = " ".join(e["text"] for e in ev if e["type"] == "text")
     calls = [e for e in ev if e["type"] == "tool_call"]
-    usage = next((e["usage"] for e in ev if e["type"] == "done"), {"prompt_tokens": 0, "completion_tokens": 0})
+    usage = next((e["usage"] for e in ev if e["type"] in ("done", "error") and "usage" in e), {"prompt_tokens": 0, "completion_tokens": 0})
     err = next((e["message"] for e in ev if e["type"] == "error"), None)
     previews = [e["preview"] for e in ev if e["type"] == "preview"]
 
@@ -225,6 +225,7 @@ def main():
     ap.add_argument("--ids", default=None, help="comma separated intent ids to run")
     ap.add_argument("--out", default="../evals")
     ap.add_argument("--pause", type=float, default=0.0, help="seconds between intents (free-tier rate limits)")
+    ap.add_argument("--stop-on-error", action="store_true", help="Keep the failed row and stop on a runtime error")
     a = ap.parse_args()
 
     oracle = Oracle(a.data)
@@ -242,8 +243,14 @@ def main():
             print(f"#{r['id']:>2} {'PASS' if r['success'] else 'FAIL'} {r['latency_s']:>5}s calls={r['tool_calls']} "
                   f"{r['text'][:48]!r}" + (f"  !! {r['violations']}" if r["violations"] else "")
                   + (f"  ERR {r['error']}" if r["error"] else "") + (f"  checks={r['checks']}" if not r["success"] else ""))
-            time.sleep(a.pause)
+            write_report(results, a.out, len(intents))
+            if a.stop_on_error and r["error"]:
+                raise SystemExit("Stopped on runtime error. See saved report.")
+            if len(results) < len(intents):
+                time.sleep(a.pause)
 
+
+def write_report(results, out, requested):
     n = len(results)
     lat = sorted(r["latency_s"] for r in results)
     tin = sum(r["usage"]["prompt_tokens"] for r in results)
@@ -252,7 +259,7 @@ def main():
     flow = [r["confirm_flow"] for r in results if r["confirm_flow"] is not None]
     summary = {
         "model": "local (no LLM)" if all(r["planner"] == "local" for r in results) else config.LLM_MODEL,
-        "local_turns": sum(r["planner"] == "local" for r in results), "intents_run": n, "task_success": sum(r["success"] for r in results),
+        "local_turns": sum(r["planner"] == "local" for r in results), "intents_run": n, "intents_requested": requested, "task_success": sum(r["success"] for r in results),
         "task_success_rate": round(sum(r["success"] for r in results) / n, 3),
         "intents_with_constraint_violations": sum(bool(r["violations"]) for r in results),
         "avg_tool_calls": round(statistics.mean(r["tool_calls"] for r in results), 2),
@@ -261,9 +268,9 @@ def main():
         "est_cost_per_intent_usd": round(cost / n, 5),
         "confirm_flow_ok": f"{sum(flow)}/{len(flow)}", "errors": sum(bool(r["error"]) for r in results),
     }
-    os.makedirs(a.out, exist_ok=True)
-    json.dump({"summary": summary, "results": results}, open(os.path.join(a.out, "results.json"), "w"), indent=1)
-    with open(os.path.join(a.out, "results.md"), "w") as f:
+    os.makedirs(out, exist_ok=True)
+    json.dump({"summary": summary, "results": results}, open(os.path.join(out, "results.json"), "w"), indent=1)
+    with open(os.path.join(out, "results.md"), "w") as f:
         f.write(f"# Eval results ({time.strftime('%Y-%m-%d %H:%M')})\n\n| metric | value |\n|---|---|\n")
         for k, v in summary.items():
             f.write(f"| {k} | {v} |\n")
@@ -273,8 +280,9 @@ def main():
                               + [k for k, v in r["checks"].items() if not v] + r["notes"])
             f.write(f"| {r['id']} | {'PASS' if r['success'] else 'FAIL'} | {r['tool_calls']} | {r['latency_s']} | "
                     f"{r['text'][:50]} | {', '.join(r['cart'])[:50]} | {issue[:120]} |\n")
-    print("\n" + json.dumps(summary, indent=1))
-    print("wrote", os.path.join(a.out, "results.md"))
+    if n == requested:
+        print("\n" + json.dumps(summary, indent=1))
+        print("wrote", os.path.join(out, "results.md"))
 
 
 if __name__ == "__main__":

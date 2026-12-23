@@ -343,3 +343,54 @@ def test_hinglish_negation_and_consent(monkeypatch):
     assert state["pending_confirmation"]
     run(u, history, state, "yes dikhao", llm)
     assert not orders_of(u)
+
+
+def test_model_only_rate_limit_retains_usage_and_never_replays(monkeypatch):
+    from app import agent, config
+    monkeypatch.setattr(config, "GENIE_MODE", "model")
+
+    class Limited(agent.LLMClient):
+        count = 0
+
+        async def chat(self, *args):
+            self.count += 1
+            if self.count == 1:
+                return {"role": "assistant", "tool_calls": [{
+                    "id": "t1", "type": "function",
+                    "function": {"name": "view_cart", "arguments": "{}"},
+                }]}, {"prompt_tokens": 23, "completion_tokens": 4}
+            raise agent.ModelRateLimited("private provider detail")
+
+    user = new_user()
+    history = []
+    events = run(user, history, {}, "show my cart", Limited(api_key="mock"))
+    error = events[-1]
+    assert error["type"] == "error" and "rate limited" in error["message"]
+    assert "private" not in error["message"] and error["llm_calls"] == 2
+    assert error["usage"] == {"prompt_tokens": 23, "completion_tokens": 4}
+    assert not history and not orders_of(user)
+
+
+def test_auto_rate_limit_after_edit_only_previews(monkeypatch):
+    from app import agent, config
+    monkeypatch.setattr(config, "GENIE_MODE", "auto")
+
+    class Limited(ScriptedLLM):
+        async def chat(self, *args):
+            if not self.responses:
+                raise agent.ModelRateLimited("429")
+            return await super().chat(*args)
+
+    user = new_user()
+    history, state = [], {}
+    model = Limited([tc("add_to_cart", {"dish_id": "d4", "quantity": 2})])
+    events = run(user, history, state, "two dosas", model)
+    assert events[-1]["recovered_preview"] and events[-1]["llm_calls"] == 2
+    calls = [e["name"] for e in events if e["type"] == "tool_call"]
+    assert calls == ["add_to_cart", "preview_order"]
+    preview = next(e["preview"] for e in events if e["type"] == "preview")
+    assert preview["items"][0]["quantity"] == 2 and "confirmation_id" not in preview
+    assert state["pending_confirmation"] and not orders_of(user)
+    assert history[-1]["role"] == "assistant" and "yes" in history[-1]["content"].lower()
+    run(user, history, state, "yes", ScriptedLLM([]))
+    assert len(orders_of(user)) == 1
