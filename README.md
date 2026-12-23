@@ -87,10 +87,11 @@ python -m scripts.checkout_smoke http://127.0.0.1:8000
 
 For a model-only run restart the server with GENIE_MODE=model and a configured key. Default auto mode falls back on first-step provider errors only. It never restarts a partially executed tool sequence.
 
-For a no-cost planner run, point BASE at your own server started with GENIE_MODE=local. The public deployment now uses auto mode and can incur API charges. For a model-only benchmark use a separate GENIE_MODE=model server with sufficient quota. Check local_turns in the results before attributing a score to Gemini. Review provider pricing and quotas first. Set LLM_MODEL, LLM_PRICE_IN and LLM_PRICE_OUT to match the server and prices per million tokens. Run from backend with the same environment as the server.
+For a no-cost planner run, point EVAL_BASE at your own server started with GENIE_MODE=local. The public deployment now uses auto mode and can incur API charges. For a model-only benchmark use a separate GENIE_MODE=model server with sufficient quota. Check local_turns in the results before attributing a score to Gemini. Review provider pricing and quotas first. Set LLM_MODEL, LLM_PRICE_IN and LLM_PRICE_OUT to match the server and prices per million tokens. Run from backend with the same environment as the server.
 
 ~~~bash
-python -m scripts.run_evals --base "$BASE" --n 40 --out ../evals/current
+EVAL_BASE=http://127.0.0.1:8000
+python -m scripts.run_evals --base "$EVAL_BASE" --n 40 --out ../evals/current
 ~~~
 
 The runner creates fresh profiles, streams chat, inspects persisted carts and orders, compares with raw JSON and sends a confirmation turn when required. Review all refusals and alternatives manually. Calls now include the initial cart read. Token estimates use reported usage and can miss retries or interrupted calls. Keep failed cases. Document intent 5's budget conflict and intent 6's missing restaurant separately. Never edit official inputs to obtain a pass.
