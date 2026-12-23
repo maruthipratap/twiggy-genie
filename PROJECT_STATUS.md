@@ -20,3 +20,5 @@ Deadline 27 December 23:59 IST. Baseline ec1ef79. Main includes the authenticate
 ## December 23 follow-up
 
 53 local tests passed, including mixed-language edits, raw consent checks, mocked HTTP 429 and rolling provider limits. The blueprint now uses auto mode. Without a hosting key it stays local. Verify model usage on the hosted chat after configuring the secret. The earlier 36/40 report measures the local planner only.
+
+Render served 8fc6612. A Bengaluru dosa edit and swap yielded ₹343, ₹686 and ₹572 with zero orders. In a separate cart a ₹600 conversational cap blocked doubling ₹343 chilli paneer. GET /api/cart confirmed one unchanged portion. Hyderabad returned no matching paneer in the hosted search, so use the Bengaluru dosa for the rehearsal.

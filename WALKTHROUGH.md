@@ -31,4 +31,4 @@ Open https://twiggy-genie-qnqt.onrender.com/health before the demo. Sign up with
 
 ## Hinglish rehearsal
 
-Use the three messages in the README with a fresh cart. Watch the preview change each time. “yes dikhao” must never place an order. The confirmation check reads the original message before any translated phrase can authorize checkout. If the provider is unavailable before its first tool call, auto mode can switch to the local parser. After any action the agent avoids restarting the sequence, so a second add cannot occur from a fallback replay.
+Use the three messages in the README with a fresh vegetarian Bengaluru cart and ₹900 profile budget. The hosted local run showed ₹343 for Masala Dosa (Combo), ₹686 for two and ₹572 for two Idli Sambar portions. Watch the preview change each time. “yes dikhao” must never place an order. The confirmation check reads the original message before any translated phrase can authorize checkout. If the provider is unavailable before its first tool call, auto mode can switch to the local parser. After any action the agent avoids restarting the sequence, so a second add cannot occur from a fallback replay.

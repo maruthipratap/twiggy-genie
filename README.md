@@ -105,4 +105,4 @@ Set a quota with the provider before entering GEMINI_API_KEY in Render Environme
 
 Auto mode allows five model requests per rolling minute and 60 per rolling day per process, with up to 1,024 output tokens per request. Worker restarts reset the counters. Multiple workers have separate counters. These are request limits, not a billing guarantee. A 429 pauses model access for a minute. A failed first model step can use the local planner. After a tool action, inspect the cart before retrying. Explicit checkout stays in code.
 
-For a Bengaluru vegetarian demo with a ₹900 profile budget try “mujhe chilli paneer 600 ke andar order kar do”, “isko do kar do”, then “paneer ki jagah kuch kam teekha do”. Review the latest total before saying yes. Hinglish support covers selected phrases.
+For a Bengaluru vegetarian demo with a ₹900 profile budget try “mujhe teekha dosa 800 ke andar order kar do”, “isko do kar do”, then “dosa ki jagah kuch kam teekha do”. Review the latest total before saying yes. Hinglish support covers selected phrases.
