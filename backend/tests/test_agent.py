@@ -490,3 +490,12 @@ def test_unmatched_venue_cannot_be_added_after_cuisine_search():
     events = run(new_user(), [], {}, "order Chinese food", model)
     assert [e["ok"] for e in events if e["type"] == "tool_result"] == [True, False, False]
     assert not any(e["type"] == "preview" for e in events)
+
+
+@pytest.mark.parametrize("request_text", ["chicken biryani for two", "order tofu noodles"])
+def test_no_silent_substitution(request_text):
+    model = ScriptedLLM([tc("search_restaurants", {"query": "paneer"}), text("Here is paneer")])
+    events = run(new_user(), [], {}, request_text, model)
+    reply = next(e["text"] for e in events if e["type"] == "text")
+    assert "No matching dishes" in reply and "paneer" not in reply.lower()
+    assert events[-1]["type"] == "done"

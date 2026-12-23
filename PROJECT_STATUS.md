@@ -66,3 +66,5 @@ The rehearsal passed 64 unit tests, 15 supplemental scenarios, the catalog check
 ## Gemini regression fixes
 
 The model-only run revealed a cuisine change during a follow-up search and a missed empty-cart clarification. The web agent now retains supported explicit cuisine constraints for the current turn and requires a matching result before menu access or addition. Quantity changes with no unique target ask one question. All 67 tests passed. The local benchmark remained 36/40. The model run used the code before these fixes.
+
+For common protein-and-dish names, repeated searches and menu views must retain the requested dish name. Two scripted substitution tests passed. The final local evaluation still passed 36/40 with 5/5 confirmation flows. This parser supports a bounded set of expressions and is not a general semantic guarantee.

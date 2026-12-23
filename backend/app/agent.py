@@ -446,8 +446,15 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
             r"(chinese|south indian|north indian|italian|mexican|thai) (?:food|cuisine)(?:$|[, .?])",
             phrase,
         )
-        cuisine_venues = set()
-        cuisine_dishes = set()
+        # Preserve both parts of a specific dish when a model retries a broad search.
+        dish_request = re.fullmatch(
+            r"(?:please )?(?:(?:order|get|show|find|i want) (?:me )?)?(?:[0-9]+ )?"
+            r"((?:chicken|paneer|mutton|prawn|egg|fish|veg|mushroom|tofu) "
+            r"(?:biryani|fried rice|curry|noodles|roll|tikka|masala|wrap|sandwich))"
+            r"(?: for (?:[0-9]+|one|two|three|four|five))?(?: please)?", phrase,
+        )
+        matching_venues = set()
+        matching_dishes = set()
         usual = phrase in {"my usual", "show my usual", "what's my usual", "my favorites",
                            "my favourites", "show my favorites", "mera usual", "order my usual"}
         choices_from_last_turn = state.pop("suggestions", [])
@@ -533,17 +540,19 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                 except Exception:
                     args = {}
                 tool_calls += 1
+                if dish_request and name == "search_restaurants":
+                    args["query"] = dish_request[1]
                 if cuisine_request and name == "search_restaurants":
                     args["cuisine"] = cuisine_request[1]
                 yield {"type": "tool_call", "id": c["id"], "name": name, "args": args}
                 offered_names = {o["function"]["name"] for o in offered}
                 if name == "cancel_order" and (not cancel_id or args.get("order_id") != cancel_id):
                     ok, data = False, "CANCEL_NOT_REQUESTED: ask for explicit cancellation"
-                elif cuisine_request and (
-                    (name == "get_menu" and args.get("restaurant_id") not in cuisine_venues)
-                    or (name == "add_to_cart" and args.get("dish_id") not in cuisine_dishes)
+                elif (cuisine_request or dish_request) and (
+                    (name == "get_menu" and args.get("restaurant_id") not in matching_venues)
+                    or (name == "add_to_cart" and args.get("dish_id") not in matching_dishes)
                 ):
-                    ok, data = False, "CUISINE_REQUIRED: search the requested cuisine first"
+                    ok, data = False, "MATCH_REQUIRED: search for the requested dish or cuisine first"
                 elif name not in offered_names:
                     ok, data = False, ("NOT_CONFIRMED: place_order is not available until the user explicitly "
                                        "confirms a preview." if name == "place_order" else f"unknown tool {name}")
@@ -559,6 +568,15 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                         ok, data = False, f"BUDGET_EXCEEDED: reduce the cart to Rs {cap:g} or less"
                     if ok and name == "get_menu":
                         data = {**data, "dishes": [d for d in data["dishes"] if d["price"] <= cap]}
+                if ok and dish_request and name in ("search_restaurants", "get_menu"):
+                    # Free text search can match descriptions. Only show name matches here.
+                    if name == "get_menu":
+                        data["dishes"] = [d for d in data["dishes"] if dish_request[1] in d["name"].lower()]
+                    else:
+                        for venue in data["restaurants"]:
+                            venue["matching_dishes"] = [d for d in venue["matching_dishes"]
+                                                        if dish_request[1] in d["name"].lower()]
+                        data["restaurants"] = [r for r in data["restaurants"] if r["matching_dishes"]]
                 previous = name, ok, data
                 yield {"type": "tool_result", "id": c["id"], "name": name, "ok": ok,
                        "summary": summarize(name, ok, data), "data": compact(name, data) if ok else None}
@@ -569,12 +587,12 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                     continue
                 last_error = None
                 if name == "search_restaurants":
-                    cuisine_venues.update(r["restaurant_id"] for r in data["restaurants"])
-                    cuisine_dishes.update(d["dish_id"] for r in data["restaurants"] for d in r["matching_dishes"])
+                    matching_venues.update(r["restaurant_id"] for r in data["restaurants"])
+                    matching_dishes.update(d["dish_id"] for r in data["restaurants"] for d in r["matching_dishes"])
                     options = [(r["name"], d) for r in data["restaurants"] for d in r["matching_dishes"]]
                 if name == "get_menu" and not local:
                     if data["is_open"]:
-                        cuisine_dishes.update(d["dish_id"] for d in data["dishes"])
+                        matching_dishes.update(d["dish_id"] for d in data["dishes"])
                     options = [(data["name"], d) for d in data["dishes"]] if data["is_open"] else []
                 if name == "view_cart":
                     verified_action = summarize(name, True, data)
