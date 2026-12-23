@@ -21,10 +21,11 @@ jobs:
       - run: python -m pytest -q
       - run: python -m scripts.bootstrap
       - run: |
-          python -m uvicorn app.main:app --port 8000 &
+          GENIE_MODE=local ORDER_STEP_SECONDS=3,3,3,3 python -m uvicorn app.main:app --port 8000 &
           server=$!
           trap 'kill "$server"' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/health
           curl -fsS http://127.0.0.1:8000/ | grep -q 'Twiggy Genie'
           python -m scripts.mcp_smoke http://127.0.0.1:8000
           python -m scripts.checkout_smoke http://127.0.0.1:8000
+          python -m scripts.delivery_smoke http://127.0.0.1:8000
