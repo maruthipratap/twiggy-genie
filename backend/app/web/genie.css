@@ -1,0 +1,25 @@
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#133f32;--accent:#af381c;--pale:#edf3e9;--edge:#dbdfd4}
+body{margin:0;background:#faf8ef;color:var(--ink);font:16px/1.48 system-ui,sans-serif}
+header,main{width:min(1100px,94%);margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:22px 0}
+header b{font-size:25px;letter-spacing:-1.2px}header b:before{content:'✦';display:inline-block;background:var(--ink);color:#ffbc49;border-radius:50%;width:37px;text-align:center;margin-right:9px}b span{color:var(--accent)}
+main{padding:8px 0 30px}h1,h2{margin:0;letter-spacing:-.04em;line-height:1.1}h1{font-size:clamp(30px,4vw,46px)}h2{font-size:19px;margin:24px 0 8px}
+section,aside{background:white;border:1px solid var(--edge);border-radius:24px;padding:24px;min-width:0}
+#account{display:grid;grid-template-columns:1.06fr 1fr;overflow:hidden;padding:0;max-width:960px;margin:4vh auto;box-shadow:0 18px 60px #32370c0c}
+.hero{background:#ffbb49;display:flex;flex-direction:column;justify-content:center;padding:32px 0 5px;overflow:hidden}
+.hero strong{font:700 clamp(38px,5.4vw,62px)/.98 Georgia,serif;letter-spacing:-.055em;padding:0 9%}
+.hero img{width:100%;margin:0 auto;display:block}
+.entry{padding:clamp(26px,5vw,60px);align-self:center}.entry h1{font-size:34px;margin-bottom:9px}.entry small{font-size:15px;margin-bottom:26px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:16px}button,input,select{font:inherit;color:inherit;border-radius:12px;padding:12px 14px;border:1px solid #b9c8bf}
+input,select{display:block;width:100%;min-width:0;background:white;margin-top:6px;font-size:16px}button{cursor:pointer;background:var(--ink);border:none;color:white;font-weight:650;min-height:44px}button:hover{filter:brightness(.93)}button:disabled{cursor:default;opacity:.58}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ce6917;outline-offset:3px}
+.soft{background:var(--pale);color:var(--ink)}#auth button{width:100%;margin-top:9px}
+#desk{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:18px;align-items:start}
+#desk h1{font-size:clamp(25px,3vw,36px)}[hidden]{display:none!important}
+#log{height:clamp(225px,39vh,520px);overflow:auto;padding:10px 0;margin:12px 0;border-block:1px solid var(--edge)}
+p,#cart,#orders{white-space:pre-wrap;overflow-wrap:anywhere}p{background:#f6f6ef;padding:12px 16px;border-radius:16px 16px 16px 4px;margin:9px 0;max-width:92%;width:fit-content}.mine{background:var(--ink);color:white;margin-left:auto;border-radius:16px 16px 4px 16px}
+small{display:block;color:#51675e;font-size:13px}summary{cursor:pointer;font-weight:650}details[open] summary{margin-bottom:14px}#notice{color:#a73315}#notice:not(:empty){background:#ffe6da;padding:10px 16px;border-radius:12px;margin-bottom:12px}
+#cart,#orders{font-size:15px;background:#f8f7f1;border-radius:12px;padding:12px}
+.actions,.audio,#send{display:flex;gap:7px;align-items:center}.actions,.audio{flex-wrap:wrap}.actions button,.audio button,.audio select{font-size:14px;padding:8px 11px}.actions button{border-radius:24px}
+.audio{margin-top:16px}.audio select{width:auto;margin:0;min-height:44px}.audio label{display:flex;gap:6px;align-items:center;margin:0;font-size:13px}.audio input{width:18px;height:18px;margin:0;accent-color:var(--ink)}#mic[aria-pressed=true],#send button{background:var(--accent)}#voiceHint{margin:6px 0 12px}#send input{margin:0}#send button{min-height:50px}#progress{margin-top:4px}
+@media(max-width:740px){#desk,#account{grid-template-columns:1fr}#account{margin:0 auto;max-width:480px}.hero{flex-direction:row;align-items:center;padding:0;height:130px}.hero strong{padding:0 0 0 6%;font-size:clamp(26px,7vw,36px);width:53%}.hero img{width:53%;margin-right:-6%}header{padding:13px 0}section,aside{padding:15px}.entry{padding:24px}.entry h1{font-size:27px}.entry small{margin-bottom:16px}.audio{gap:6px}.audio label{font-size:12px}.audio button,.audio select{padding:7px}#desk aside:has(details[open]){grid-row:1}#log{height:32vh}.actions button{font-size:13px}.actions{gap:5px}}

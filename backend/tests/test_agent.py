@@ -427,3 +427,15 @@ def test_usual_is_private_and_selection_requires_preview(monkeypatch):
         user = db.get(User, u.id)
         user.budget = 1
         assert not core.search_restaurants(db, user, favorites_only=True)["restaurants"]
+
+
+def test_spoken_hindi_and_hinglish_constraints():
+    from app.agent import normalize_order
+    assert normalize_order("मुझे दो डोसा ५०० रुपये के अंदर ऑर्डर कर दो।") == "order 2 dosa under 500"
+    assert normalize_order("इसे दो कर दो") == "make it 2"
+    assert normalize_order("bina moongfali ke") == "no peanut"
+    assert normalize_order("300 se kam") == "under 300"
+    assert normalize_order("मेरा ऑर्डर कहाँ है?") == "track my order"
+    assert normalize_order("तीसरा वाला") == "third one"
+    assert normalize_order("३० मिनट में") == "within 30 min"
+    assert normalize_order("हाँ") not in {"yes", "haan"}

@@ -1,3 +1,4 @@
+const voice = setupVoice(document, window)
 const el = id => document.getElementById(id)
 let token, conversation, timer
 const headers = () => ({"Content-Type":"application/json", Authorization:"Bearer " + (token || "")})
@@ -109,6 +110,7 @@ el("send").onsubmit=async e=>{
   const message=el("message").value.trim()
   if(!message || el("message").disabled)return
   el("message").value=""
+  voice.cancel()
   line(message,"mine")
   el("notice").textContent=""
   el("progress").textContent="Checking with Genie…"
@@ -131,7 +133,7 @@ el("send").onsubmit=async e=>{
         if(ev.type==="tool_call")el("progress").textContent=ev.name.replaceAll("_"," ")+"…"
         if(ev.type==="tool_result")line((ev.ok?"✓ ":"× ")+ev.name.replaceAll("_"," ")+" · "+ev.summary,"","small")
         if(ev.type==="cart")showCart(ev.cart)
-        if(ev.type==="text")line(ev.text)
+        if(ev.type==="text"){ line(ev.text); voice.speak(ev.text) }
         if(ev.type==="done")complete=true
         if(ev.type==="error")throw Error("Genie could not finish. Check your cart and latest order before retrying.")
       }

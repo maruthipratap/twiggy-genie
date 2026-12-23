@@ -3,43 +3,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Twiggy Genie · Food chat</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#faf7ee;color:#153e32;font:16px/1.5 system-ui,sans-serif}
-header,main{max-width:1060px;margin:auto;padding:22px}header{display:flex;align-items:center;justify-content:space-between}
-b{font-size:22px;letter-spacing:-1px}b span{color:#c24420}h1{font: bold clamp(32px,4vw,48px)/1.05 Georgia;margin:0 0 18px}
-section,aside{background:white;border:1px solid #dedfd3;border-radius:22px;padding:24px}
-#account{max-width:460px;margin:6vh auto}label{display:block;font-size:14px;font-weight:600;margin:10px 0}
-button,input,select{font:inherit;border-radius:12px;padding:11px 14px;border:1px solid #bbcabf;max-width:100%}
-input,select{display:block;width:100%;color:inherit;background:white}
-button{background:#174d3a;color:white;border:none;cursor:pointer;font-weight:600}
-button:disabled{opacity:.55}.soft{color:#174d3a;background:#ecf4e9;margin:3px}
-#desk{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:16px;align-items:start}
-[hidden]{display:none!important}#log{height:40vh;overflow:auto;padding:8px 0}
-p,#cart,#orders{white-space:pre-wrap;overflow-wrap:anywhere}
-p{background:#f7f6f1;padding:12px 16px;border-radius:15px;margin:8px 0;max-width:90%;width:fit-content}
-.mine{background:#174d3a;color:white;margin-left:auto}small{display:block;color:#647367;padding:3px}
-#send{display:flex;gap:7px;margin-top:15px}#send button{background:#be441f}
-summary{font-weight:bold;cursor:pointer}h2{font-size:18px}#notice{color:#a73315}
-@media(max-width:720px){#desk{grid-template-columns:1fr}main,header{padding:12px}section,aside{padding:16px}}
-</style>
+<link rel="stylesheet" href="/assets/genie.css">
 <header><b>Twiggy <span>Genie</span></b><button hidden id="exit" class="soft">Sign out</button></header>
 <main>
 <div role="alert" id="notice"></div>
 <section id="account">
-<h1>What's cooking?</h1>
+<div class="hero"><strong>Your cravings,<br>your rules.</strong><img src="/assets/bowl.svg" alt=""></div>
+<div class="entry"><h1>What's cooking?</h1><small>Sign in or create an account to try a simulated food order.</small>
 <form id="auth">
 <label>Email<input required name="email" type="email" autocomplete="email"></label>
 <label>Password<input required name="password" type="password" minlength="8" maxlength="128"></label>
 <button value="login">Sign in</button> <button class="soft" value="signup">Create account</button>
-</form></section>
+</form></div></section>
 <div id="desk" hidden>
 <section>
 <h1>What are you craving?</h1>
 <div id="log" role="log" aria-live="polite"></div>
-<button class="soft" data-query="Find me a mild lunch under ₹300">Mild lunch</button>
+<div class="actions"><button class="soft" data-query="Find me a mild lunch under ₹300">Mild lunch</button>
 <button class="soft" data-query="Show my cart and preview my order">Review cart</button>
 <button class="soft" data-query="My usual">My usual</button>
 <button class="soft" data-query="Track my last order">Track order</button>
+</div>
+<div class="audio">
+<button id="mic" type="button" aria-pressed="false">Dictate</button>
+<select id="language" aria-label="Dictation language"><option value="en-IN">English (IN)</option><option value="hi-IN">हिन्दी</option></select>
+<label><input type="checkbox" id="read">Read aloud</label>
+</div>
+<small id="voiceHint" role="status">Your browser may send speech to its provider. Review the draft before sending.</small>
 <form id="send"><input id="message" aria-label="Message Genie" placeholder="Ask Genie for a dish…" maxlength="2000" required><button>Send</button></form>
 <small id="progress" role="status"></small>
 </section>
@@ -56,4 +46,4 @@ summary{font-weight:bold;cursor:pointer}h2{font-size:18px}#notice{color:#a73315}
 <h2>Your cart</h2><div id="cart"></div>
 <h2>Latest order</h2><div id="orders"></div>
 </aside></div></main>
-<script src="/assets/genie.js"></script></html>
+<script src="/assets/voice.js"></script><script src="/assets/genie.js"></script></html>

@@ -316,6 +316,28 @@ def _trim(messages: list[dict]) -> None:
 
 def normalize_order(text):
     """Translate narrow ordering phrases. Never translate a phrase into consent."""
+    # Only translate complete commands and known food terms. Never strip a negation.
+    text = text.strip().rstrip("।").translate(str.maketrans("०१२३४५६७८९", "0123456789"))
+    commands = {"कार्ट दिखाओ": "show my cart", "cart dikhao": "show my cart",
+                "मेरा ऑर्डर कहाँ है": "track my order", "mera order kahan hai": "track my order",
+                "mera order kaha hai": "track my order", "order ka status": "order status",
+                "पहला वाला": "first one", "pehla wala": "first one", "दूसरा वाला": "second one",
+                "dusra wala": "second one", "तीसरा वाला": "third one", "teesra wala": "third one",
+                "mera usual dikhao": "my usual", "मेरा फेवरेट": "my usual"}
+    command = text.lower().strip(" .!?")
+    if command in commands:
+        return commands[command]
+    for phrase, replacement in (("ऑर्डर कर दो", "order kar do"), ("मूंगफली मत डालना", "no peanut"),
+            ("बिना मूंगफली के", "no peanut"), ("के अंदर", "ke andar"), ("रुपये", "rupaye"),
+            ("रुपए", "rupaye"), ("मुझे", "mujhe"), ("चाहिए", "chahiye"), ("कम तीखा", "less spicy"),
+            ("तीखा", "spicy"), ("मसाला", "masala"), ("डोसा", "dosa"), ("पनीर", "paneer"),
+            ("बिरयानी", "biryani"), ("शाकाहारी", "veg"), ("कर दो", "kar do"), ("इसे", "isko"),
+            ("एक", "ek"), ("दो", "do"), ("तीन", "teen"), ("चार", "chaar")):
+        text = re.sub(r"(?<!\S)" + phrase + r"(?=\s|[,.!?]|$)", replacement, text)
+    text = re.sub(r"\b(?:bina (?:moongfali|mungfali|peanuts?) ke)\b", "no peanut", text, flags=re.I)
+    text = re.sub(r"\b(\d+)\s*(?:minute?s?|min|मिनट)\s*(?:mein|me|में)(?=\s|[,.!?]|$)", r"within \1 min", text, flags=re.I)
+    text = re.sub(r"\b(\d+)\s*(?:rs|rupaye)?\s*(?:se kam|ke neeche)\b", r"under \1", text, flags=re.I)
+    text = re.sub(r"\b(\d+)\s*(?:rs|rupaye)?\s*tak\b", r"up to \1", text, flags=re.I)
     text = re.sub(r"₹?(\d[0-9,]*(?:\.\d+)?)\s*(?:rupaye|rs)?\s*ke andar\b", r"under \1", text, flags=re.I)
     text = re.sub(r"\b(mungfali|moongfali|peanuts?)\s+(?:mat dalna|nahi|nahin)\b", "no peanut", text, flags=re.I)
     text = re.sub(r"\b(?:teekha|tikha|teekhi)\b", "spicy", text, flags=re.I)
@@ -331,7 +353,10 @@ def normalize_order(text):
     text = re.sub(r"\b(?:chahiye|dikhao)\b", "", text, flags=re.I)
     request = re.fullmatch(r"(.+?) order (?:kar do|kardo)[.!]?", text.strip(), re.I)
     if request:
-        return "order " + request[1]
+        words = request[1].split()
+        if words:
+            words[0] = {"ek":"1", "do":"2", "teen":"3", "chaar":"4"}.get(words[0].lower(), words[0])
+        return "order " + " ".join(words)
     return text
 
 

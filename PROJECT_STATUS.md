@@ -38,3 +38,7 @@ The [Gemini-only run](evals/gemini-partial/results.md) stopped on 429 at ID 8. F
 ## December 23 memory and tracking
 
 57 tests passed locally. Added authenticated SSE for the latest order, delivered-order preferences through MCP, and direct handling of common edits in automatic mode. The accelerated integration test observed all five stages, rejected missing and unrelated users, and verified a private suggestion in a fresh chat. Selection and doubling required zero model calls and created no additional order. No paid model benchmark was repeated.
+
+## Voice and language
+
+Responsive sign-in and chat, editable voice drafts, optional spoken replies, and additional Hindi and Hinglish phrases. Browser mocks exercise denied access, missing APIs, late results and speech output. Physical microphone accuracy remains unverified.
