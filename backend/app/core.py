@@ -162,7 +162,7 @@ def _restaurant_dict(r: Restaurant, travel: int) -> dict:
 # ---------------------------------------------------------------------------------------------
 
 
-def search_restaurants(db: Session, user: User, *, query=None, cuisine=None, veg_only=None, max_price=None,
+def search_restaurants(db: Session, user: User, *, query=None, restaurant_name=None, cuisine=None, veg_only=None, max_price=None,
                        min_rating=None, max_eta_minutes=None, min_spice=None, max_spice=None, city=None,
                        open_now=True, limit=8, favorites_only=False) -> dict:
     """Restaurants with their best matching dishes. The user's diet/allergens are ALWAYS applied: an
@@ -190,6 +190,8 @@ def search_restaurants(db: Session, user: User, *, query=None, cuisine=None, veg
 
     results, hidden_unsafe = [], 0
     for r in restaurants:
+        if restaurant_name is not None and r.name.casefold() != restaurant_name.strip().casefold():
+            continue
         if open_now and not is_open_now(r):
             continue
         travel = travel_minutes(loc, r)
@@ -208,6 +210,9 @@ def search_restaurants(db: Session, user: User, *, query=None, cuisine=None, veg
             if max_spice is not None and d.spice_level > max_spice:
                 continue
             if max_eta_minutes is not None and d.prep_minutes + travel > max_eta_minutes:
+                continue
+            # A named venue must not turn a missing dish into an unrelated menu hit.
+            if restaurant_name is not None and ql and ql not in d.name.lower():
                 continue
             if ql and ql not in d.name.lower() and ql not in (d.description or "").lower() and ql not in r.name.lower() \
                     and ql not in r.cuisine.lower():

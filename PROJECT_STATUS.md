@@ -46,3 +46,7 @@ Responsive sign-in and chat, editable voice drafts, optional spoken replies, and
 ## Group orders with host approval
 
 Local checks on 23 December passed all 60 Python tests, voice mocks and the two-account group API check. All 40 official intents ran in local mode. 36 succeeded with zero measured constraint violations, 2.83 average tool calls, 0.13 s median and 0.34 s p95 latency. Confirmation checks passed 5/5. No model charges. Full Gemini results remain unverified after rate limiting. Physical microphone testing remains open.
+
+## Named restaurant searches
+
+The local planner now preserves the dish when the request specifies a restaurant. The API and MCP share the exact venue filter. All 61 Python tests and the local SDK smoke check passed. The unchanged local benchmark scored 36/40 with zero measured violations and 5/5 confirmation checks (median 0.15 s, p95 0.29 s). Cases 5, 6, 15 and 29 remain failures. No paid evaluation was run.

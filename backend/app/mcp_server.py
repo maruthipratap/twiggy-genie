@@ -57,6 +57,7 @@ def _run(ctx: Context, fn, *args, **kwargs):
 @mcp.tool()
 def search_restaurants(
     ctx: Context,
+    restaurant_name: Annotated[Optional[str], Field(description="Exact venue name. Pass any requested dish separately in query.")] = None,
     query: Annotated[Optional[str], Field(description="Free text matched against dish, restaurant and cuisine")] = None,
     cuisine: Annotated[Optional[str], Field(description="e.g. 'north indian', 'chinese'")] = None,
     veg_only: Optional[bool] = None,
@@ -72,7 +73,7 @@ def search_restaurants(
 ) -> SearchResult:
     """Find open restaurants and their best matching dishes. The user's diet and allergens from their
     profile are applied automatically; unsafe dishes are never returned."""
-    return SearchResult(**_run(ctx, core.search_restaurants, query=query, cuisine=cuisine, veg_only=veg_only,
+    return SearchResult(**_run(ctx, core.search_restaurants, restaurant_name=restaurant_name, query=query, cuisine=cuisine, veg_only=veg_only,
                                max_price=max_price, min_rating=min_rating, max_eta_minutes=max_eta_minutes,
                                min_spice=min_spice, max_spice=max_spice, city=city, open_now=open_now, limit=limit, favorites_only=favorites_only))
 

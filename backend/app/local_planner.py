@@ -126,6 +126,13 @@ def plan(text, profile, cart, cap, previous):
             "That exceeds the remaining budget. Would you like to review the cart?"
         )
     filters = {"max_price": remaining / qty, "limit": 25}
+    restaurant = re.search(r"\bfrom\s+([^,]+)", text)
+    if restaurant:
+        filters["restaurant_name"] = restaurant[1].strip()
+        # Strip only the venue clause so the dish survives as a separate filter.
+        text = text[:restaurant.start()] + text[restaurant.end():]
+        text = re.sub(r",? *(?:whatever|anything) (?:they|you) (?:recommend|suggest)$", "", text).strip()
+
     eta = re.search(r"\b(\d+)\s*min", text)
     if eta:
         filters["max_eta_minutes"] = int(eta[1])
@@ -165,9 +172,6 @@ def plan(text, profile, cart, cap, previous):
         not query and len(filters) == 2
     ):
         return reply("What dish or cuisine would you like?")
-    restaurant = re.search(r"\bfrom\s+([^,]+)", text)
-    if restaurant:
-        query = restaurant[1].strip()
     if query:
         filters["query"] = re.sub(
             r"(biryanis|dosas|rolls|parathas)$", lambda m: m[0][:-1], query

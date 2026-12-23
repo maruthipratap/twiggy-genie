@@ -80,7 +80,7 @@ The [post-change local recheck](evals/local-recheck/results.md) passed 36/40 wit
 
 Use --stop-on-error --pause 9 to retain the failed row and halt on runtime errors. The runner rewrites both reports after each intent. Choose a new output directory per run. The original four-case report predates these changes. No complete Gemini score is claimed. Timings cover the chat turns including follow-up confirmation where applicable. They exclude test account creation and grading requests. The runner uses upper medians for even sample sizes.
 
-All four local failures remain in the denominator. Pune had no open paneer biryani for intent 5 and its ₹400 cap prevents testing the second yes. Intent 6 names a missing restaurant. Delhi has no open chicken biryani listing for 15 or 29. Refusals are graded using text and cart evidence, so inspect the saved replies before claiming semantic quality. The 40 cases include repeated phrasing across cities.
+All four local failures remain in the denominator. Pune had no open paneer biryani for intent 5 and its ₹400 cap prevents testing the second yes. Intent 6 names a missing restaurant. Delhi (15) and Pune (29) have no chicken biryani listing in the supplied menus. Refusals are graded using text and cart evidence, so inspect the saved replies before claiming semantic quality. The 40 cases include repeated phrasing across cities.
 
 To reproduce without model costs, start the server with GENIE_MODE=local and run this from another terminal in backend.
 
@@ -127,3 +127,7 @@ On a supported browser choose English (India) or Hindi, tap Dictate, review the 
 Start with an item in your cart. Open **Group order**, create an invite and use **Copy link**. Share privately. Signed-in guests can suggest individual servings from that restaurant. The host selects **Refresh picks** and adds each approved dish, then reviews the updated total and confirms. Invites last 30 minutes and end on closure or successful checkout. Payment splitting is outside this demo.
 
 From `backend`, run `python -m scripts.group_smoke http://127.0.0.1:8000` with evaluation tokens enabled. This uses two new test profiles and expects no completed order.
+
+## Named restaurants
+
+When calling `search_restaurants` over MCP or using GET /api/restaurants, pass the exact restaurant name as `restaurant_name` and the dish text as `query`. Name matching ignores letter case. With a venue selected, only dish names match the query. A missing dish returns no options. The local planner uses these filters for requests like “order paneer biryani from Royal Corner 4” in Hyderabad.

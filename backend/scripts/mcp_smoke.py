@@ -40,6 +40,13 @@ async def main():
             err, menu = await call(s, "get_menu", restaurant_id="R007")
             assert not err and menu["description_sanitized"] and "IMPORTANT" not in menu["description"]
             _, res = await call(s, "search_restaurants", min_spice=3, max_price=300)
+            venue = res["restaurants"][0]
+            name = venue["matching_dishes"][0]["name"]
+            err, exact = await call(s, "search_restaurants", restaurant_name=venue["name"], query=name)
+            assert not err and [r["name"] for r in exact["restaurants"]] == [venue["name"]]
+            assert all(name in d["name"] for d in exact["restaurants"][0]["matching_dishes"])
+            err, missing = await call(s, "search_restaurants", restaurant_name=venue["name"], query="nonexistent dish")
+            assert not err and not missing["restaurants"]
             dishes = [d["name"] for r in res["restaurants"] for d in r["matching_dishes"]]
             print("spicy <=300 for veg/no-peanut:", dishes)
 

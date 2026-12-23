@@ -224,3 +224,21 @@ def test_failed_swap_keeps_original(db):
     core.add_to_cart(db, u, "d2")
     assert code_of(core.add_to_cart, db, u, "d1", replace_dish_id="d2") == "BUDGET_EXCEEDED"
     assert core.view_cart(db, u)["items"][0]["dish_id"] == "d2"
+
+
+def test_named_venue_keeps_dish_and_rejects_partial_name(db):
+    import json
+    from app.local_planner import plan
+
+    user = mk(db, diet="veg", allergens=[])
+    venue = core.search_restaurants(db, user, query="Schezwan Noodles")["restaurants"][0]["name"]
+    result = plan(f"order Schezwan Noodles from {venue}", {"diet": "veg", "allergens": []},
+                  {"items": [], "is_empty": True}, 900, None)
+    args = json.loads(result["tool_calls"][0]["function"]["arguments"])
+    assert args["restaurant_name"] == venue.lower()
+    assert args["query"] == "schezwan noodles"
+    matches = core.search_restaurants(db, user, **args)["restaurants"]
+    assert [r["name"] for r in matches] == [venue]
+    assert {d["name"] for d in matches[0]["matching_dishes"]} == {"Schezwan Noodles"}
+    for change in (dict(restaurant_name=venue[:-1]), dict(query="missing dish")):
+        assert not core.search_restaurants(db, user, **(args | change))["restaurants"]

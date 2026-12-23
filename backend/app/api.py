@@ -136,12 +136,12 @@ def eval_token(body: EvalProfile, db: Session = Depends(get_db)):
 
 
 @router.get("/restaurants")
-def restaurants(query: Optional[str] = None, cuisine: Optional[str] = None, veg_only: Optional[bool] = None,
+def restaurants(restaurant_name: Optional[str] = None, query: Optional[str] = None, cuisine: Optional[str] = None, veg_only: Optional[bool] = None,
                 max_price: Optional[float] = None, min_rating: Optional[float] = None,
                 max_eta_minutes: Optional[int] = None, min_spice: Optional[int] = None,
                 max_spice: Optional[int] = None, city: Optional[str] = None, open_now: bool = True,
                 limit: int = 8, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    return core.search_restaurants(db, u, query=query, cuisine=cuisine, veg_only=veg_only, max_price=max_price,
+    return core.search_restaurants(db, u, restaurant_name=restaurant_name, query=query, cuisine=cuisine, veg_only=veg_only, max_price=max_price,
                                    min_rating=min_rating, max_eta_minutes=max_eta_minutes, min_spice=min_spice,
                                    max_spice=max_spice, city=city, open_now=open_now, limit=min(limit, 25))
 
