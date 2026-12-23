@@ -44,3 +44,7 @@ Open [intent 8](evals/gemini-partial/results.md). The user asked for chicken bir
 ## Demonstrate memory and tracking
 
 Place a simulated order early in the walkthrough. Show the live chat updates while explaining the tools. Delivery takes about 4½ minutes by default. Start a fresh chat with the same account and select My usual. Explain why cancelled orders do not count and a new allergy can remove a previous favorite. Pick “first one”, inspect the new preview, then stop before confirmation. A different fresh account has no such history.
+
+## Group orders with host approval
+
+Use two separate browser profiles. In the first, add a dish and preview the cart. Open Group order and copy the invite. Sign in through that link in the second profile and suggest a serving. Show that the total stays unchanged until the host clicks Refresh picks and adds the dish. Preview again and point out the changed total. The earlier confirmation ID is now invalid. Close the invite and demonstrate that a guest cannot reuse it.

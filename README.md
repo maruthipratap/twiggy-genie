@@ -121,3 +121,9 @@ The latest active order streams into chat through GET /api/orders/{order_id}/eve
 ## Voice and language
 
 On a supported browser choose English (India) or Hindi, tap Dictate, review the editable draft and press Send. Browser recognition may process speech remotely. No audio is uploaded to Twiggy. Read aloud is optional and speaks assistant replies using the browser voice. The typed workflow stays available. Try “cart dikhao”, “pehla wala”, “इसे दो कर दो” or “मेरा ऑर्डर कहाँ है?”. Support is phrase-based. Confirm only after reviewing the latest preview. Use synthetic demo information.
+
+## Group orders with host approval
+
+Start with an item in your cart. Open **Group order**, create an invite and use **Copy link**. Share privately. Signed-in guests can suggest individual servings from that restaurant. The host selects **Refresh picks** and adds each approved dish, then reviews the updated total and confirms. Invites last 30 minutes and end on closure or successful checkout. Payment splitting is outside this demo.
+
+From `backend`, run `python -m scripts.group_smoke http://127.0.0.1:8000` with evaluation tokens enabled. This uses two new test profiles and expects no completed order.

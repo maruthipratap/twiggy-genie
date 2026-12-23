@@ -34,3 +34,7 @@ Once a tool batch yields a valid preview the agent renders it directly and recor
 ## Repeat suggestions
 
 The MCP search_restaurants tool accepts favorites_only. Each delivered order contributes one vote per distinct dish for its owner. Search reruns current availability, city, diet, allergen, price and other filters. Restaurants rank by their most frequently ordered eligible dish, with existing rating and ETA tie breakers. Chat displays one choice per restaurant, up to three. Only the displayed IDs are kept for the next selection. An invalid index asks for clarification. Adding an item goes through MCP again and requires a fresh preview and consent. The demo calculates counts on demand from order history. Large histories would benefit from a grouped query.
+
+## Group orders with host approval
+
+The web interface posts to `/api/groups`. The URL fragment carries a random invitation code. Every action still requires a signed-in user. One invitation per host holds up to 12 pending single servings. Anyone with the link and an account can propose dishes, so share it privately. Menu filtering uses the host and guest profiles. The host must approve each pick. The server locks the host checkout and uses the existing cart operation to enforce the budget and invalidate older previews. The host owns the resulting order. Guest restrictions apply to their picks, not every dish in the shared meal.

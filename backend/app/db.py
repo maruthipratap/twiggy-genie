@@ -110,6 +110,16 @@ class Confirmation(Base):
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class GroupInvite(Base):
+    """One revocable invitation per host. No addresses or profiles in the invite."""
+    __tablename__ = "group_invites"
+    host_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    code: Mapped[str] = mapped_column(String(64), unique=True)
+    restaurant_id: Mapped[str] = mapped_column(String(64))
+    expires: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))
+    suggestions: Mapped[list] = mapped_column(JSON, default=list)
+
+
 class Conversation(Base):
     """Genie chat history + the agent's code-level state (pending confirmation etc.)."""
 

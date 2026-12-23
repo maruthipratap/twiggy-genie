@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import asyncio
+import secrets
+from datetime import timedelta
 import json
 from fastapi.responses import StreamingResponse
-from typing import Optional
+from typing import Optional, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
@@ -12,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import config, core
-from .db import SessionLocal, User
+from .db import SessionLocal, User, GroupInvite, utcnow
 from .guardrails import ServiceError
 
 router = APIRouter(prefix="/api")
@@ -236,3 +238,78 @@ async def order_events(order_id: str, authorization: Optional[str] = Header(None
     return StreamingResponse(events(), media_type="text/event-stream", headers={
         "Cache-Control": "no-store", "X-Accel-Buffering": "no",
     })
+
+
+class GroupAction(BaseModel):
+    action: Literal["create", "view", "suggest", "accept", "close"]
+    code: str = Field(default="", max_length=64)
+    dish_id: str = Field(default="", max_length=64)
+    choice: str = Field(default="", max_length=64)
+
+
+@router.post("/groups")
+def group(body: GroupAction, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Guests propose one serving. Only the signed-in host may apply it."""
+    owner = u.id if body.action == "create" else db.scalar(
+        select(GroupInvite.host_id).where(GroupInvite.code == body.code))
+    if owner is None:
+        raise ServiceError("GROUP_NOT_FOUND", "This invite has closed or expired.")
+    host = db.get(User, owner)
+    core.lock_checkout(db, host)
+    room = db.get(GroupInvite, owner)
+    cart = core.view_cart(db, host)
+    if body.action == "create":
+        if cart["is_empty"]:
+            raise ServiceError("CART_EMPTY", "Add a dish first to choose a restaurant.")
+        room = room or GroupInvite(host_id=owner)
+        room.code = secrets.token_urlsafe(24)
+        room.restaurant_id = cart["restaurant_id"]
+        room.expires = utcnow() + timedelta(minutes=30)
+        room.suggestions = []
+        db.add(room)
+        db.commit()
+        return {"code": room.code}
+    if not room or room.code != body.code or core._aware(room.expires) <= utcnow():
+        raise ServiceError("GROUP_NOT_FOUND", "This invite has closed or expired.")
+    is_host = owner == u.id
+    if body.action in ("accept", "close") and not is_host:
+        raise HTTPException(403, "Host only")
+    if body.action == "close":
+        db.delete(room)
+        db.commit()
+        return {"closed": True}
+    if room.restaurant_id != cart["restaurant_id"]:
+        raise ServiceError("CART_CHANGED", "Restaurant changed. Start a new group.")
+    menu = core.get_menu(db, host, room.restaurant_id, only_safe=True)
+    if not menu["is_open"]:
+        raise ServiceError("RESTAURANT_CLOSED", "This restaurant is closed.")
+    dishes = {d["dish_id"]: {k: d[k] for k in ("dish_id", "name", "price")} for d in menu["dishes"]}
+    if body.action == "accept":
+        pick = next((x for x in room.suggestions if x["id"] == body.choice), None)
+        if not pick:
+            raise ServiceError("CART_CHANGED", "Refresh the group to see current suggestions.")
+        guest = db.get(User, pick["guest"])
+    else:
+        guest = u
+    if guest.id != owner:
+        allowed = core.get_menu(db, guest, room.restaurant_id, only_safe=True)
+        dishes = {d["dish_id"]: dishes[d["dish_id"]] for d in allowed["dishes"] if d["dish_id"] in dishes}
+    if body.action == "suggest":
+        if is_host or body.dish_id not in dishes:
+            raise ServiceError("INVALID_INPUT", "Choose an eligible guest dish.")
+        others = [x for x in room.suggestions if x["guest"] != u.id]
+        if len(others) >= 12:
+            raise ServiceError("INVALID_INPUT", "The group is full.")
+        room.suggestions = others + [dict(id=secrets.token_urlsafe(12), guest=u.id, dish=body.dish_id)]
+        db.commit()
+        return {"sent": True}
+    if body.action == "accept":
+        if pick["dish"] not in dishes:
+            raise ServiceError("INVALID_INPUT", "This dish is no longer eligible.")
+        room.suggestions = [x for x in room.suggestions if x != pick]
+        # add_to_cart commits both edits together and invalidates any previous preview.
+        return core.add_to_cart(db, host, pick["dish"], quantity=1)
+    if is_host:
+        return {"host": True, "restaurant": menu["name"], "picks": [
+            dict(choice=x["id"], **dishes[x["dish"]]) for x in room.suggestions if x["dish"] in dishes]}
+    return {"host": False, "restaurant": menu["name"], "menu": list(dishes.values())}

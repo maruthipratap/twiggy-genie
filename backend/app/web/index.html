@@ -10,7 +10,7 @@
 <section id="account">
 <div class="hero"><strong>Your cravings,<br>your rules.</strong><img src="/assets/bowl.svg" alt=""></div>
 <div class="entry"><h1>What's cooking?</h1><small>Sign in or create an account to try a simulated food order.</small>
-<form id="auth">
+<small id="inviteNotice" hidden>Sign in to suggest a dish for a group order.</small><form id="auth">
 <label>Email<input required name="email" type="email" autocomplete="email"></label>
 <label>Password<input required name="password" type="password" minlength="8" maxlength="128"></label>
 <button value="login">Sign in</button> <button class="soft" value="signup">Create account</button>
@@ -43,6 +43,7 @@
 <label>Order limit (₹)<input type="number" name="budget" required min="1" value="500"></label>
 <button>Save preferences</button>
 </form></details>
+<details id="group"><summary>Group order</summary><div id="groupBody"></div></details>
 <h2>Your cart</h2><div id="cart"></div>
 <h2>Latest order</h2><div id="orders"></div>
 </aside></div></main>

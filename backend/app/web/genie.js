@@ -71,7 +71,7 @@ async function refresh(){
   }
 }
 function report(error){el("notice").textContent=error.message}
-el("exit").onclick = () => location.reload()
+el("exit").onclick = () => { history.replaceState(null,"",location.pathname); location.reload() }
 el("auth").onsubmit = async e => {
   e.preventDefault()
   try {
@@ -87,6 +87,7 @@ el("auth").onsubmit = async e => {
     el("message").disabled=!p.address
     line(p.address ? "Tell me what you’d like to eat." : "Save your delivery address, diet and allergens before ordering.")
     await refresh()
+    await groupPanel()
   } catch(error){report(error)}
 }
 el("prefs").onsubmit = async e => {
@@ -100,6 +101,7 @@ el("prefs").onsubmit = async e => {
     el("notice").textContent=""
     line("Preferences saved. Ask for a fresh preview before confirming.")
     await refresh()
+    await groupPanel()
   } catch(error){report(error)}
 }
 for(const btn of document.querySelectorAll("[data-query]")) btn.onclick=()=>{
@@ -146,3 +148,83 @@ el("send").onsubmit=async e=>{
     await refresh().catch(report)
   }
 }
+
+// Keep the invite out of request URLs and share only the restaurant menu.
+let groupCode = new URLSearchParams(location.hash.slice(1)).get('group') || ''
+const groupAction = (action, details={}) => api('groups', {action, code:groupCode, ...details})
+function groupButton(label, action){
+  const button=document.createElement('button')
+  button.className='soft'
+  button.type='button'
+  button.textContent=label
+  button.onclick=async()=>{
+    button.disabled=true
+    el('notice').textContent=''
+    try { await action() } catch(error){ report(error) }
+    finally { button.disabled=false }
+  }
+  el('groupBody').append(button)
+}
+function leaveGroup(){
+  groupCode=''
+  history.replaceState(null,'',location.pathname)
+  groupPanel().catch(report)
+}
+async function groupPanel(){
+  const box=el('groupBody')
+  box.replaceChildren()
+  const note=document.createElement('small')
+  box.append(note)
+  if(!groupCode){
+    note.textContent='Add one dish to pick a restaurant. Invite guests to suggest one serving each. You approve each addition and check out.'
+    groupButton('Create invite',async()=>{
+      const result=await groupAction('create')
+      groupCode=result.code
+      history.replaceState(null,'','#group='+groupCode)
+      await groupPanel()
+    })
+    return
+  }
+  el('group').open=true
+  let room
+  try { room=await groupAction('view') }
+  catch(error){note.textContent=error.message;groupButton('Leave group',leaveGroup);return}
+  note.textContent=room.restaurant+' · '+(room.host?'Share this link privately. It expires in 30 minutes.':'Choose one serving. The host reviews your suggestion and places the order.')
+  if(room.host){
+    const link=document.createElement('input')
+    link.readOnly=true
+    link.setAttribute('aria-label','Group invite link')
+    link.value=location.href
+    link.onclick=()=>link.select()
+    box.append(link)
+    groupButton('Copy link',async()=>{
+      try { await navigator.clipboard.writeText(link.value);note.textContent='Invite copied.' }
+      catch { link.select();note.textContent='Copy the selected link.' }
+    })
+    groupButton('Refresh picks',groupPanel)
+    for(const pick of room.picks){
+      groupButton('Add '+pick.name+' · ₹'+pick.price,async()=>{
+        await groupAction('accept',{choice:pick.choice})
+        conversation=null
+        line('Added '+pick.name+'. Review the updated cart before confirming.')
+        await refresh()
+        await groupPanel()
+      })
+    }
+    if(!room.picks.length)box.append('Waiting for guest picks.')
+    groupButton('Close invite',async()=>{await groupAction('close');leaveGroup()})
+  }else{
+    if(room.menu.length){
+      const menu=document.createElement('select')
+      menu.setAttribute('aria-label','Guest dish')
+      for(const dish of room.menu)menu.add(new Option(dish.name+' · ₹'+dish.price,dish.dish_id))
+      box.append(menu)
+      groupButton('Send suggestion',async()=>{
+        await groupAction('suggest',{dish_id:menu.value})
+        note.textContent='Sent to the host. A new suggestion replaces your pending pick.'
+      })
+    }else box.append('No eligible dishes right now.')
+    groupButton('Leave group',leaveGroup)
+  }
+}
+if(groupCode)el('inviteNotice').hidden=false

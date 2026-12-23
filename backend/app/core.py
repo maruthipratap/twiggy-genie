@@ -14,7 +14,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from . import config
-from .db import ApiToken, Cart, CartItem, Confirmation, Dish, Order, Restaurant, User, utcnow
+from .db import GroupInvite, ApiToken, Cart, CartItem, Confirmation, Dish, Order, Restaurant, User, utcnow
 from .guardrails import ServiceError, check_dish, sanitize_untrusted
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -464,6 +464,9 @@ def place_order(db: Session, user: User, confirmation_id: str, high_value_ack: b
     cart = _get_cart(db, user)
     cart.items.clear()
     cart.restaurant_id = None
+    invite = db.get(GroupInvite, user.id)
+    if invite:
+        db.delete(invite)
     db.commit()
     return _order_dict(order)
 

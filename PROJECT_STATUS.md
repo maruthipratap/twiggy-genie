@@ -42,3 +42,7 @@ The [Gemini-only run](evals/gemini-partial/results.md) stopped on 429 at ID 8. F
 ## Voice and language
 
 Responsive sign-in and chat, editable voice drafts, optional spoken replies, and additional Hindi and Hinglish phrases. Browser mocks exercise denied access, missing APIs, late results and speech output. Physical microphone accuracy remains unverified.
+
+## Group orders with host approval
+
+Local checks on 23 December passed all 60 Python tests, voice mocks and the two-account group API check. All 40 official intents ran in local mode. 36 succeeded with zero measured constraint violations, 2.83 average tool calls, 0.13 s median and 0.34 s p95 latency. Confirmation checks passed 5/5. No model charges. Full Gemini results remain unverified after rate limiting. Physical microphone testing remains open.
