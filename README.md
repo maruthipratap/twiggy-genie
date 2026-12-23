@@ -145,3 +145,17 @@ Use a separate seeded test server with GENIE_MODE=model, an evaluation token end
     python -m scripts.run_evals --base http://127.0.0.1:8000 --n 40 --pause 10 --stop-on-error --stop-at-usd 0.18 --out ../evals/model-run
 
 The stop threshold uses token counts reported by the provider and the configured input and output rates. It is checked **between intents**. One intent can make several calls and may exceed the threshold. Set a provider-side limit for a hard cap. Partial reports retain failed attempts and exclude unrun rows from the success rate. Never combine a retry with earlier rows to claim a complete run.
+
+## December 23 evaluation evidence
+
+| Run | Success | Calls per intent | Median / p95 seconds | Estimated USD |
+| --- | --- | --- | --- | --- |
+| [Gemini initial outage](evals/dec23/outage/results.md) | 0/1 | 2 | 4.50 / 4.50 | 0.0011 |
+| [Gemini 2.5 Flash, fresh attempt](evals/dec23/model/results.md) | 20/31 | 3.68 | 8.34 / 23.73 | 0.0664 |
+| [Local planner after fixes](evals/dec23/local/results.md) | 36/40 | 2.83 | 0.14 / 0.32 | 0 |
+
+Gemini returned HTTP 503 on case 1 in the initial attempt and case 31 in the fresh attempt. The latter includes the failed case and excludes nine unrun cases. It recorded 4/4 confirmation flows. The local run recorded 5/5. These are separate runs with different coverage. The Gemini process started before the cuisine, dish and clarification fixes and was kept unchanged. The fixes have scripted and local verification only.
+
+**Recommendation quality.** The original cart and order metrics reported zero violations in the fresh Gemini run. A [separate check of 24 numbered offers](evals/dec23/model/offers.json) flagged 12 offers across four failed intents. IDs 10 and 17 showed the wrong cuisine. IDs 15 and 29 showed the wrong dish. These issues explain why a zero cart violation count cannot establish that all recommendations were suitable. No scores were revised.
+
+From backend, run `python -m scripts.audit_offers ../evals/dec23/model/results.json` to reproduce the review. It matches complete numbered offers by restaurant, dish and displayed price against the official catalog. If several entries match, it flags a problem on any of them. It cannot check arbitrary prose or truncated lines. The original reports remain unchanged.

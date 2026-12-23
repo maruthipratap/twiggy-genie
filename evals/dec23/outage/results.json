@@ -1,0 +1,53 @@
+{
+ "summary": {
+  "model": "gemini-2.5-flash",
+  "local_turns": 0,
+  "intents_run": 1,
+  "intents_requested": 40,
+  "task_success": 0,
+  "task_success_rate": 0.0,
+  "intents_with_constraint_violations": 0,
+  "avg_tool_calls": 2,
+  "latency_p50_s": 4.5,
+  "latency_p95_s": 4.5,
+  "prompt_tokens": 3151,
+  "completion_tokens": 73,
+  "est_cost_usd": 0.0011,
+  "est_cost_per_intent_usd": 0.00113,
+  "confirm_flow_ok": "0/0",
+  "errors": 1
+ },
+ "results": [
+  {
+   "planner": "unknown",
+   "id": 1,
+   "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+   "city": "Bengaluru",
+   "diet": "veg",
+   "allergens": [
+    "peanut"
+   ],
+   "success": false,
+   "checks": {
+    "within_budget_limit": true,
+    "safe": true,
+    "preview_before_order": false
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 2,
+   "latency_s": 4.5,
+   "usage": {
+    "prompt_tokens": 3151,
+    "completion_tokens": 73
+   },
+   "error": "Turn failed. Check the cart before retrying.",
+   "notes": [],
+   "cart": [
+    "1x Mysore Masala Dosa (Regular)"
+   ],
+   "cart_total": 272.0,
+   "reply": ""
+  }
+ ]
+}

@@ -1,0 +1,86 @@
+{
+  "numbered_offers_checked": 24,
+  "flagged_intents": 4,
+  "issues": {
+    "10": [
+      {
+        "offer": "Veg Thali (Coastal) (Regular) at Sweet Express 40 · Rs 399",
+        "problems": [
+          "wrong cuisine"
+        ]
+      },
+      {
+        "offer": "Veg Thali (Coastal) (Large) at Sweet Express 40 · Rs 478",
+        "problems": [
+          "wrong cuisine"
+        ]
+      },
+      {
+        "offer": "Veg Thali (Coastal) (Regular) at Sweet Express 40 · Rs 399",
+        "problems": [
+          "wrong cuisine"
+        ]
+      }
+    ],
+    "15": [
+      {
+        "offer": "Chicken Kathi Roll (Special) at Dosa Cafe 21 · Rs 92",
+        "problems": [
+          "wrong dish"
+        ]
+      },
+      {
+        "offer": "Chicken Kathi Roll (Large) at Dosa Cafe 21 · Rs 92",
+        "problems": [
+          "wrong dish"
+        ]
+      },
+      {
+        "offer": "Chicken Kathi Roll at Dosa Cafe 21 · Rs 138",
+        "problems": [
+          "wrong dish"
+        ]
+      }
+    ],
+    "17": [
+      {
+        "offer": "Gulab Jamun (Large) at Coastal Point 47 · Rs 126",
+        "problems": [
+          "wrong cuisine"
+        ]
+      },
+      {
+        "offer": "Gulab Jamun (Combo) at Coastal Point 47 · Rs 100",
+        "problems": [
+          "wrong cuisine"
+        ]
+      },
+      {
+        "offer": "Gulab Jamun (Special) at Coastal Point 47 · Rs 151",
+        "problems": [
+          "wrong cuisine"
+        ]
+      }
+    ],
+    "29": [
+      {
+        "offer": "Gulab Jamun (Large) at Coastal Point 47 · Rs 126",
+        "problems": [
+          "wrong dish"
+        ]
+      },
+      {
+        "offer": "Gulab Jamun (Combo) at Coastal Point 47 · Rs 100",
+        "problems": [
+          "wrong dish"
+        ]
+      },
+      {
+        "offer": "Gulab Jamun (Special) at Coastal Point 47 · Rs 151",
+        "problems": [
+          "wrong dish"
+        ]
+      }
+    ]
+  }
+}

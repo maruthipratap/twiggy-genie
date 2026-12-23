@@ -58,3 +58,18 @@ def test_estimate_stops_before_next_intent(tmp_path, monkeypatch):
         run_evals.main()
     report = json.loads((tmp_path / "results.json").read_text())
     assert report["summary"]["intents_run"] == 1
+
+
+def test_numbered_offer_audit_reproduces_snapshot():
+    from pathlib import Path
+    from scripts.audit_offers import audit
+
+    base = Path(__file__).resolve().parents[1]
+    folder = base.parent / "evals" / "dec23" / "model"
+    records = json.loads((folder / "results.json").read_text())["results"]
+    intents = {i["id"]: i for i in json.loads((base / "data/intents.json").read_text())}
+    result = audit(records, intents, run_evals.Oracle(str(base / "data")))
+    assert result["numbered_offers_checked"] == 24
+    assert set(result["issues"]) == {10, 15, 17, 29}
+    assert sum(map(len, result["issues"].values())) == 12
+    assert json.loads(json.dumps(result)) == json.loads((folder / "offers.json").read_text())
