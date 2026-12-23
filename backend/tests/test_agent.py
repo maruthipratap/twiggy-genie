@@ -345,7 +345,8 @@ def test_hinglish_negation_and_consent(monkeypatch):
     assert not orders_of(u)
 
 
-def test_model_only_rate_limit_retains_usage_and_never_replays(monkeypatch):
+@pytest.mark.parametrize("error_type, expected", [("ModelRateLimited", "rate limited"), ("LLMError", "unavailable")])
+def test_model_only_interruption_retains_usage_and_never_replays(monkeypatch, error_type, expected):
     from app import agent, config
     monkeypatch.setattr(config, "GENIE_MODE", "model")
 
@@ -359,13 +360,13 @@ def test_model_only_rate_limit_retains_usage_and_never_replays(monkeypatch):
                     "id": "t1", "type": "function",
                     "function": {"name": "view_cart", "arguments": "{}"},
                 }]}, {"prompt_tokens": 23, "completion_tokens": 4}
-            raise agent.ModelRateLimited("private provider detail")
+            raise getattr(agent, error_type)("private provider detail")
 
     user = new_user()
     history = []
     events = run(user, history, {}, "show my cart", Limited(api_key="mock"))
     error = events[-1]
-    assert error["type"] == "error" and "rate limited" in error["message"]
+    assert error["type"] == "error" and expected in error["message"]
     assert "private" not in error["message"] and error["llm_calls"] == 2
     assert error["usage"] == {"prompt_tokens": 23, "completion_tokens": 4}
     assert not history and not orders_of(user)
@@ -439,3 +440,26 @@ def test_spoken_hindi_and_hinglish_constraints():
     assert normalize_order("तीसरा वाला") == "third one"
     assert normalize_order("३० मिनट में") == "within 30 min"
     assert normalize_order("हाँ") not in {"yes", "haan"}
+
+
+def test_auto_preserves_options_after_model_outage(monkeypatch):
+    from app import agent, config
+    monkeypatch.setattr(config, "GENIE_MODE", "auto")
+
+    class Interrupted(ScriptedLLM):
+        async def chat(self, *args):
+            if not self.responses:
+                raise agent.LLMError("private provider detail")
+            return await super().chat(*args)
+
+    user = new_user()
+    state = {}
+    model = Interrupted([tc("search_restaurants", {"query": "dosa"})])
+    history = []
+    events = run(user, history, state, "suggest a dosa", model)
+    assert [e["name"] for e in events if e["type"] == "tool_call"] == ["search_restaurants"]
+    assert events[-1]["type"] == "done" and events[-1]["llm_calls"] == 2
+    assert state["suggestions"] and not orders_of(user)
+    assert "dosa" in next(e["text"] for e in events if e["type"] == "text").lower()
+    assert events[-1]["planner"] == "model"
+    assert history[-1]["role"] == "assistant" and "dosa" in history[-1]["content"].lower()

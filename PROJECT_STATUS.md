@@ -56,3 +56,9 @@ The local planner now preserves the dish when the request specifies a restaurant
 The initial 14/15 run exposed unsupported cancellation. Explicit commands now use MCP with a verified order ID. All 15 supplemental scenarios and 61 Python tests passed locally. The official local benchmark remains 36/40. Mobile controls received larger tap targets. Pending checks include device speech input and a full model evaluation after rate limiting. No competition submission has been made.
 
 The public MCP check and live simulated cancellation passed on 3b65193. The browser retained an older stylesheet, so the mobile CSS URL now includes its revision.
+
+## Provider recovery and walkthrough rehearsal
+
+Auto mode can present previously returned search results during a provider outage. The user selects an option before any addition. Model-only failures are preserved. The evaluator supports an estimated spending threshold between intents. The first fresh Gemini attempt stopped on a 503 on intent 1 after approximately $0.0011 in reported usage. The new run is independent.
+
+The rehearsal passed 64 unit tests, 15 supplemental scenarios, the catalog checks, SDK client, concurrent checkout, delivery stream, group invites and speech mocks. The separate local run passed 36 of 40 with zero measured violations. Physical microphone input and an in-person rehearsal remain unverified.

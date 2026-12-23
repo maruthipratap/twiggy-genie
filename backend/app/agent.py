@@ -465,6 +465,10 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                         raise
                     if previous is None:
                         local = True
+                    elif previous[:2] == ("search_restaurants", True) and options is not None:
+                        # The search already succeeded. Offer its results without guessing a selection.
+                        messages.append({"role": "assistant", "content": ""})
+                        break
                     elif previous[:2] == ("add_to_cart", True) and cart and not cart["is_empty"]:
                         # Never replay a cart edit. Request a fresh, backend-validated preview only.
                         recovered_preview = True
@@ -627,6 +631,10 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
         messages[:] = original_messages
         if state.get("pending_confirmation"):
             state.update(pending_confirmation=None, needs_high_value=False, ack_stage=0)
-        message = ("Model rate limited. Check the cart before retrying."
-                   if isinstance(e, ModelRateLimited) else "Turn failed. Check the cart before retrying.")
+        if isinstance(e, ModelRateLimited):
+            message = "Model rate limited. Check the cart before retrying."
+        elif isinstance(e, LLMError):
+            message = "Model unavailable. Check the cart before retrying."
+        else:
+            message = "Turn failed. Check the cart before retrying."
         yield {"type": "error", "message": message, "usage": usage, "llm_calls": llm_calls}

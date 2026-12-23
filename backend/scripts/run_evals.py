@@ -226,7 +226,10 @@ def main():
     ap.add_argument("--out", default="../evals")
     ap.add_argument("--pause", type=float, default=0.0, help="seconds between intents (free-tier rate limits)")
     ap.add_argument("--stop-on-error", action="store_true", help="Keep the failed row and stop on a runtime error")
+    ap.add_argument("--stop-at-usd", type=float, help="Stop between intents when estimated usage reaches this amount")
     a = ap.parse_args()
+    if a.stop_at_usd is not None and (not math.isfinite(a.stop_at_usd) or a.stop_at_usd <= 0):
+        ap.error("--stop-at-usd requires a positive finite amount")
 
     oracle = Oracle(a.data)
     intents = json.load(open(a.intents or os.path.join(a.data, "intents.json"), encoding="utf-8"))
@@ -246,6 +249,12 @@ def main():
             write_report(results, a.out, len(intents))
             if a.stop_on_error and r["error"]:
                 raise SystemExit("Stopped on runtime error. See saved report.")
+            if a.stop_at_usd is not None and len(results) < len(intents):
+                spent = sum((row["usage"]["prompt_tokens"] * config.LLM_PRICE_IN +
+                             row["usage"]["completion_tokens"] * config.LLM_PRICE_OUT) / 1e6
+                            for row in results)
+                if spent >= a.stop_at_usd:
+                    raise SystemExit("Estimated usage threshold reached. See saved report.")
             if len(results) < len(intents):
                 time.sleep(a.pause)
 

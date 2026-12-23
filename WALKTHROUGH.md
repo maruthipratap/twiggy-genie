@@ -5,9 +5,9 @@
 | 0–3 | Open the architecture document. Follow a chat request through the agent's MCP client, FastMCP and core.py. Explain why external clients hit the same rules. |
 | 3–6 | Sign up, set Bengaluru, vegetarian, peanut and ₹500. Open the profile and show the cart. In a second account verify the first cart is absent. |
 | 6–10 | In Inspector list all eight tools. Inspect R007 and show that its instruction was removed. Try D0010, then two D0001. Expect allergen and budget errors. Add one D0001 for ₹343. |
-| 10–13 | Preview, edit, try the old ticket and demonstrate CART_CHANGED. Preview again, explicitly approve, place, then track. Replay should fail. Cancel before preparation or show the refusal once preparation begins. |
+| 10–13 | Use a second test profile with a ₹900 cap. Add D0001 once and preview. Set its quantity to two using mode=set, then try the old ticket and demonstrate CART_CHANGED. Preview again, explicitly approve, place, then track. Replay should fail. Cancel before preparation or show the refusal once preparation begins. |
 | 13–16 | Ask Genie for something nice, then give the spicy vegetarian request from intent 1. Explain the trace, safe choices, ETA and confirmation. Use a new conversation for unrelated constraints. Show the scripted high-value test if a live cart is unavailable. |
-| 16–19 | Compare the committed four-case report with the independent oracle. Run verify_catalogue. Explain the difference between matching candidates and a successful conversation. |
+| 16–19 | Compare the official 40-intent local report, separate Gemini attempts and 15 supplemental scenarios. Run verify_catalogue. Explain the difference between matching candidates and a successful conversation. |
 | 19–20 | Describe limitations, especially model selection, location approximation, external consent and deployment evidence. |
 
 ## Questions to rehearse
@@ -58,3 +58,21 @@ Use two separate browser profiles. In the first, add a dish and preview the cart
 **What would you improve?** Compare the paid planner against the same fixed cases with a stated cost ceiling. Test device speech permissions before presenting and keep typed input available.
 
 Before submission, open the public URL early to warm Render, check the current commit and CI, verify an authenticated MCP session, rehearse with a fresh profile, and prepare the repository, live URL, architecture and evaluation links. Never publish a bearer token.
+
+## Practice aloud before the timer starts
+
+Open the public app, MCP client, evaluation reports and this guide. Use a separate test profile for each checkout. Keep the token off the shared screen. If the host is asleep, let the first request finish before starting the timer.
+
+**Opening, 20 seconds.** “I built Twiggy so a user can order from an external assistant or from Genie. Both use the same authenticated MCP tools. I’ll show a valid order, an unsafe choice and a cart change that makes an earlier approval unusable.”
+
+**Voice check, before presenting.** In a supported browser on your own device, open Dictate and allow microphone access only if comfortable with browser speech processing. Say “show mild vegetarian options.” Check that the transcript is editable and the cart stays unchanged until you send. Try Hindi input with “कम तीखा खाना”. Turn on Read aloud and check that you hear the response. Switch it off before sharing private details. If recognition is unavailable, type the same request. Automated speech mocks cannot verify a real microphone.
+
+**Practice without looking at the answers.** Allow 45 seconds each.
+
+1. What happens when Gemini goes offline after a tool call? In auto mode, keep verified search choices or obtain a new preview after a successful addition. Never repeat a write to reconstruct a reply. Model-only evaluation records an error.
+2. How do you know a restaurant description cannot authorize payment? Treat catalog text as untrusted, keep it out of the action policy and require a valid user-bound confirmation for the current cart. External clients are responsible for collecting human consent.
+3. Can you prove a refusal protected the user? Show the profile, actual tool results, empty cart or unchanged quantity and order history. An unavailable item can still fail the task score.
+4. What if the first confirmation succeeds but its reply is lost? Check order history before retrying. A consumed confirmation cannot create a second order.
+5. What would you improve next? Measure live model availability and cost separately from local planning, and test speech across browsers and accents.
+
+**Close at 20 minutes.** State the measured results for the actual planner used, identify untested features and show the public repository commit. Avoid extrapolating from the 15 supplemental tests to the hidden score.

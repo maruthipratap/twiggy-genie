@@ -37,3 +37,24 @@ def test_stop_on_error_keeps_failed_row(tmp_path, monkeypatch):
     assert summary["task_success"] == 1 and summary["errors"] == 1
     assert summary["prompt_tokens"] == 20
     assert "Model rate limited" in (tmp_path / "results.md").read_text()
+
+
+def test_estimate_stops_before_next_intent(tmp_path, monkeypatch):
+    intents = tmp_path / "cases.json"
+    intents.write_text(json.dumps([{"id": 1}, {"id": 2}]))
+    monkeypatch.setattr(run_evals, "Oracle", lambda _: None)
+    monkeypatch.setattr(run_evals.config, "LLM_PRICE_IN", 1.0)
+
+    def fake(client, base, oracle, it):
+        assert it["id"] == 1
+        return dict(id=1, text="test", success=True, planner="model", latency_s=1,
+                    tool_calls=1, notes=[], cart=[], checks={}, confirm_flow=None, violations=[],
+                    usage={"prompt_tokens": 1000, "completion_tokens": 0}, error=None)
+
+    monkeypatch.setattr(run_evals, "run_intent", fake)
+    monkeypatch.setattr(sys, "argv", ["run_evals", "--intents", str(intents),
+                                      "--out", str(tmp_path), "--stop-at-usd", "0.001"])
+    with pytest.raises(SystemExit, match="Estimated usage threshold"):
+        run_evals.main()
+    report = json.loads((tmp_path / "results.json").read_text())
+    assert report["summary"]["intents_run"] == 1

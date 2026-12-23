@@ -42,3 +42,7 @@ The web interface posts to `/api/groups`. The URL fragment carries a random invi
 ## Cancellation
 
 An explicit chat command such as “cancel my previous order” resolves the latest order with track_order. The agent passes the returned ID to cancel_order. A command naming an order ID uses that ID directly. A question or negation cannot authorize a cancellation. The backend verifies ownership and permits cancellation only while PLACED or ACCEPTED. A lookup alone never proves success.
+
+## Interrupted model turns
+
+If a provider call fails after a successful restaurant search in auto mode, the web agent finishes that turn from the verified search results. It stores the shown choices for a follow-up and never guesses which one to add. A successful cart write can be followed only by a fresh preview during recovery. Model-only evaluation stops on a provider error when requested. Public error messages omit raw provider details.

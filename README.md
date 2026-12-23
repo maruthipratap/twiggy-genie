@@ -137,3 +137,11 @@ When calling `search_restaurants` over MCP or using GET /api/restaurants, pass t
 With the official catalog seeded and a local-mode server running on port 8000, run `python -m pytest -q scripts/scenarios.py` from `backend`. Use `SCENARIO_BASE` for another test URL. This creates fresh evaluation accounts and simulated orders. Point it only at a test instance. Model-enabled servers may incur charges.
 
 The suite checks tool results, persisted carts and order history across 15 authored cases. The initial run passed 14. After fixing cancellation all 15 passed locally. These are regression tests, separate from the 40 official intents and the judges’ hidden tasks. The official local rerun passed 36/40 with zero measured constraint violations, 2.83 calls per intent, 0.13 s median, 0.33 s p95, 5/5 confirmation flows and zero model cost.
+
+## Model-only evaluation and spending controls
+
+Use a separate seeded test server with GENIE_MODE=model, an evaluation token endpoint and valid provider configuration. The following command makes paid requests, so check your provider limits before starting.
+
+    python -m scripts.run_evals --base http://127.0.0.1:8000 --n 40 --pause 10 --stop-on-error --stop-at-usd 0.18 --out ../evals/model-run
+
+The stop threshold uses token counts reported by the provider and the configured input and output rates. It is checked **between intents**. One intent can make several calls and may exceed the threshold. Set a provider-side limit for a hard cap. Partial reports retain failed attempts and exclude unrun rows from the success rate. Never combine a retry with earlier rows to claim a complete run.
