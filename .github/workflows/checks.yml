@@ -31,3 +31,4 @@ jobs:
           python -m scripts.checkout_smoke http://127.0.0.1:8000
           python -m scripts.delivery_smoke http://127.0.0.1:8000
           python -m scripts.group_smoke http://127.0.0.1:8000
+          python -m pytest -q scripts/scenarios.py

@@ -48,3 +48,13 @@ Place a simulated order early in the walkthrough. Show the live chat updates whi
 ## Group orders with host approval
 
 Use two separate browser profiles. In the first, add a dish and preview the cart. Open Group order and copy the invite. Sign in through that link in the second profile and suggest a serving. Show that the total stays unchanged until the host clicks Refresh picks and adds the dish. Preview again and point out the changed total. The earlier confirmation ID is now invalid. Close the invite and demonstrate that a guest cannot reuse it.
+
+## Mock interview and release rehearsal
+
+**Why did one new case fail?** The local planner treated cancellation as an unsupported cart edit. The scenario checked the actual order history and found no cancellation. The new path resolves the latest order through MCP and binds the cancellation to its ID. The regression also verifies that “don’t cancel my order” and “cancel my order?” leave the order active.
+
+**Why only 36/40?** Pune lacks the requested paneer biryani and the ₹400 cap cannot exercise high-value checkout. Spice House 7 is absent. The two chicken biryani requests target Delhi and Pune, where that item is absent. Keep all four in the denominator. Separately demonstrate seven Mysore Masala Dosas from Chaat Hub 1 in Bengaluru with a ₹3,000 cap. The ₹2,401 preview requires two yes messages. Show order history after each.
+
+**What would you improve?** Compare the paid planner against the same fixed cases with a stated cost ceiling. Test device speech permissions before presenting and keep typed input available.
+
+Before submission, open the public URL early to warm Render, check the current commit and CI, verify an authenticated MCP session, rehearse with a fresh profile, and prepare the repository, live URL, architecture and evaluation links. Never publish a bearer token.

@@ -27,3 +27,10 @@ small{display:block;color:#51675e;font-size:13px}summary{cursor:pointer;font-wei
 #groupBody{display:flex;flex-wrap:wrap;gap:7px;font-size:14px;align-items:center}
 #groupBody button{font-size:14px;padding:10px}#groupBody input,#groupBody select{width:100%}
 #inviteNotice:not([hidden]){background:var(--pale);padding:10px;border-radius:10px}
+
+@media (max-width:740px){
+  #desk summary{min-height:44px;line-height:44px;cursor:pointer}
+  .audio label{min-height:44px;cursor:pointer;padding:0 6px}
+  .audio input[type=checkbox]{width:21px;height:21px;accent-color:var(--ink)}
+  #message{font-size:16px}
+}

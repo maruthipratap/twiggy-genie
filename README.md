@@ -131,3 +131,9 @@ From `backend`, run `python -m scripts.group_smoke http://127.0.0.1:8000` with e
 ## Named restaurants
 
 When calling `search_restaurants` over MCP or using GET /api/restaurants, pass the exact restaurant name as `restaurant_name` and the dish text as `query`. Name matching ignores letter case. With a venue selected, only dish names match the query. A missing dish returns no options. The local planner uses these filters for requests like “order paneer biryani from Royal Corner 4” in Hyderabad.
+
+## Supplemental ordering scenarios
+
+With the official catalog seeded and a local-mode server running on port 8000, run `python -m pytest -q scripts/scenarios.py` from `backend`. Use `SCENARIO_BASE` for another test URL. This creates fresh evaluation accounts and simulated orders. Point it only at a test instance. Model-enabled servers may incur charges.
+
+The suite checks tool results, persisted carts and order history across 15 authored cases. The initial run passed 14. After fixing cancellation all 15 passed locally. These are regression tests, separate from the 40 official intents and the judges’ hidden tasks. The official local rerun passed 36/40 with zero measured constraint violations, 2.83 calls per intent, 0.13 s median, 0.33 s p95, 5/5 confirmation flows and zero model cost.

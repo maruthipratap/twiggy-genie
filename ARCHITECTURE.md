@@ -38,3 +38,7 @@ The MCP search_restaurants tool accepts favorites_only. Each delivered order con
 ## Group orders with host approval
 
 The web interface posts to `/api/groups`. The URL fragment carries a random invitation code. Every action still requires a signed-in user. One invitation per host holds up to 12 pending single servings. Anyone with the link and an account can propose dishes, so share it privately. Menu filtering uses the host and guest profiles. The host must approve each pick. The server locks the host checkout and uses the existing cart operation to enforce the budget and invalidate older previews. The host owns the resulting order. Guest restrictions apply to their picks, not every dish in the shared meal.
+
+## Cancellation
+
+An explicit chat command such as “cancel my previous order” resolves the latest order with track_order. The agent passes the returned ID to cancel_order. A command naming an order ID uses that ID directly. A question or negation cannot authorize a cancellation. The backend verifies ownership and permits cancellation only while PLACED or ACCEPTED. A lookup alone never proves success.

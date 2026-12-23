@@ -438,6 +438,14 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
             index = {"first": 1, "second": 2, "third": 3}.get(pick[1], pick[1])
             if int(index) <= len(choices_from_last_turn):
                 selected = choices_from_last_turn[int(index) - 1]
+        # Bind a cancellation to an explicit command and an authoritative target.
+        cancel = re.fullmatch(
+            r"(?:please )?cancel (?:my )?(?:(?:last|latest|previous) )?order"
+            r"(?: (TW-[0-9a-f]{8}))?(?: please)?[.!]*", raw_text.strip(), re.I,
+        )
+        cancel_id = cancel[1].upper() if cancel and cancel[1] else None
+        if cancel:
+            local = True
         simple = re.fullmatch(r"(?:show |view |preview )?(?:my |the )?cart|preview (?:my |the )?order|"
                               r"make it (?:one|two|three|four|five|\d+)|track (?:my )?(?:last )?order|order status|show my cart and preview my order", phrase)
         direct = config.GENIE_MODE != "model" and isinstance(llm, LLMClient)
@@ -466,7 +474,15 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
             if local:
                 if cart is None:
                     raise RuntimeError("Cart unavailable")
-                if direct and usual and previous is None:
+                if cancel:
+                    if not previous and not cancel_id:
+                        msg = tool_message("track_order")
+                    elif not previous or (previous[0] == "track_order" and previous[1]):
+                        cancel_id = cancel_id or previous[2]["order_id"]
+                        msg = tool_message("cancel_order", order_id=cancel_id)
+                    else:
+                        msg = {"content": ""}
+                elif direct and usual and previous is None:
                     msg = tool_message("search_restaurants", favorites_only=True, max_price=cap)
                 elif direct and selected and previous is None:
                     msg = tool_message("add_to_cart", dish_id=selected, quantity=1)
@@ -496,7 +512,7 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                 tool_calls += 1
                 yield {"type": "tool_call", "id": c["id"], "name": name, "args": args}
                 offered_names = {o["function"]["name"] for o in offered}
-                if name == "cancel_order" and not re.search(r"\bcancel\b", user_text, re.I):
+                if name == "cancel_order" and (not cancel_id or args.get("order_id") != cancel_id):
                     ok, data = False, "CANCEL_NOT_REQUESTED: ask for explicit cancellation"
                 elif name not in offered_names:
                     ok, data = False, ("NOT_CONFIRMED: place_order is not available until the user explicitly "
@@ -544,7 +560,10 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                     yield {"type": "cart", "cart": {k:v for k,v in data.items() if k != "confirmation_id"}}
                     yield {"type": "preview", "preview": {k: v for k, v in data.items() if k != "confirmation_id"}}
                 elif name in ("track_order", "cancel_order"):
-                    yield {"type": "order", "order": data}
+                    if not (cancel and name == "track_order"):
+                        yield {"type": "order", "order": data}
+                    else:
+                        verified_action = None  # A lookup is not evidence of cancellation.
             if recovered_preview or preview_this_turn is not None:
                 # The verified preview supplies the entire reply, including the consent prompt.
                 messages.append({"role": "assistant", "content": ""})
@@ -563,6 +582,8 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                 "BUDGET_EXCEEDED": f"That exceeds your Rs {cap:g} limit. Would you like a smaller portion?",
                 "MULTI_RESTAURANT": "Your cart contains food from another restaurant. Start a new cart?",
                 "RESTAURANT_CLOSED": "That restaurant is closed. Should I check other restaurants?",
+                "CANNOT_CANCEL": "Preparation has started. This order can no longer be cancelled.",
+                "ALREADY_CANCELLED": "That order has already been cancelled.",
                 "ORDER_NOT_FOUND": "I couldn't find that order in your account.",
                 "CART_EMPTY": "Your cart is empty. What would you like to eat?",
             }.get(last_error, "I couldn't complete that request. Please check your cart and order status.")
