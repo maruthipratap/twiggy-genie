@@ -76,3 +76,9 @@ Open the public app, MCP client, evaluation reports and this guide. Use a separa
 5. What would you improve next? Measure live model availability and cost separately from local planning, and test speech across browsers and accents.
 
 **Close at 20 minutes.** State the measured results for the actual planner used, identify untested features and show the public repository commit. Avoid extrapolating from the 15 supplemental tests to the hidden score.
+
+## Two model-only misses to explain
+
+In case 17, the user requested Chinese food and had a soy allergy. A later tool call returned desserts. The cart stayed empty, so the original cart checks did not detect the wrong cuisine. The revised agent keeps an explicit cuisine across searches in the same turn and only accepts menus and dishes from matching results. Try “Chinese food, please” with the scripted regression that attempts to switch to North Indian food. The rule recognizes common English requests for Chinese, North Indian, South Indian, Italian, Mexican and Thai food or cuisine. It does not parse every phrasing.
+
+In case 18, “make it two” produced an empty-cart summary. The agent now checks the number of cart lines before requesting a model decision. If there is no unique item to change, it asks one question.

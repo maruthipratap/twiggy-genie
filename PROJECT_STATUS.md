@@ -62,3 +62,7 @@ The public MCP check and live simulated cancellation passed on 3b65193. The brow
 Auto mode can present previously returned search results during a provider outage. The user selects an option before any addition. Model-only failures are preserved. The evaluator supports an estimated spending threshold between intents. The first fresh Gemini attempt stopped on a 503 on intent 1 after approximately $0.0011 in reported usage. The new run is independent.
 
 The rehearsal passed 64 unit tests, 15 supplemental scenarios, the catalog checks, SDK client, concurrent checkout, delivery stream, group invites and speech mocks. The separate local run passed 36 of 40 with zero measured violations. Physical microphone input and an in-person rehearsal remain unverified.
+
+## Gemini regression fixes
+
+The model-only run revealed a cuisine change during a follow-up search and a missed empty-cart clarification. The web agent now retains supported explicit cuisine constraints for the current turn and requires a matching result before menu access or addition. Quantity changes with no unique target ask one question. All 67 tests passed. The local benchmark remained 36/40. The model run used the code before these fixes.

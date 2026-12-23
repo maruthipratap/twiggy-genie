@@ -463,3 +463,30 @@ def test_auto_preserves_options_after_model_outage(monkeypatch):
     assert "dosa" in next(e["text"] for e in events if e["type"] == "text").lower()
     assert events[-1]["planner"] == "model"
     assert history[-1]["role"] == "assistant" and "dosa" in history[-1]["content"].lower()
+
+
+def test_quantity_without_a_cart_target_is_one_question():
+    events = run(new_user(), [], {}, "make it two", ScriptedLLM([]))
+    assert events[-1]["type"] == "done" and events[-1]["llm_calls"] == 0
+    assert sum(e.get("text", "").count("?") for e in events) == 1
+
+
+def test_cuisine_survives_broader_followup_search():
+    model = ScriptedLLM([
+        tc("search_restaurants", {"cuisine": "chinese"}),
+        tc("search_restaurants", {"cuisine": "north indian"}),
+        text("Here are options"),
+    ])
+    events = run(new_user(), [], {}, "Chinese food, please", model)
+    reply = next(e["text"] for e in events if e["type"] == "text")
+    assert "Green Leaf" in reply and "Spice Route" not in reply
+
+
+def test_unmatched_venue_cannot_be_added_after_cuisine_search():
+    model = ScriptedLLM([
+        tc("search_restaurants"), tc("get_menu", {"restaurant_id": "r1"}),
+        tc("add_to_cart", {"dish_id": "d1"}), text("Added"),
+    ])
+    events = run(new_user(), [], {}, "order Chinese food", model)
+    assert [e["ok"] for e in events if e["type"] == "tool_result"] == [True, False, False]
+    assert not any(e["type"] == "preview" for e in events)

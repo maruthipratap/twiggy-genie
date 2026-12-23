@@ -429,6 +429,25 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
         local = isinstance(llm, LLMClient) and (config.GENIE_MODE == "local" or
                                                 (config.GENIE_MODE == "auto" and not llm.api_key))
         phrase = user_text.lower().strip(" .!?")
+        # A quantity change needs exactly one target, even in model-only mode.
+        if cart is not None and len(cart["items"]) != 1 and re.fullmatch(
+            r"make it (?:one|two|three|four|five|[0-9]+)", phrase
+        ):
+            text = "Which dish should I change?" if cart["items"] else "Which dish would you like to add?"
+            messages.append({"role": "assistant", "content": text})
+            yield {"type": "text", "text": text}
+            yield {"type": "done", "planner": "local", "tool_calls": tool_calls,
+                   "llm_calls": 0, "usage": usage, "latency_ms": int((time.time() - t0)*1000)}
+            return
+
+        # A later model search may not silently broaden a named cuisine.
+        cuisine_request = re.search(
+            r"^(?:please )?(?:(?:order|find|show|suggest|get|i want) (?:me )?)?"
+            r"(chinese|south indian|north indian|italian|mexican|thai) (?:food|cuisine)(?:$|[, .?])",
+            phrase,
+        )
+        cuisine_venues = set()
+        cuisine_dishes = set()
         usual = phrase in {"my usual", "show my usual", "what's my usual", "my favorites",
                            "my favourites", "show my favorites", "mera usual", "order my usual"}
         choices_from_last_turn = state.pop("suggestions", [])
@@ -514,10 +533,17 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                 except Exception:
                     args = {}
                 tool_calls += 1
+                if cuisine_request and name == "search_restaurants":
+                    args["cuisine"] = cuisine_request[1]
                 yield {"type": "tool_call", "id": c["id"], "name": name, "args": args}
                 offered_names = {o["function"]["name"] for o in offered}
                 if name == "cancel_order" and (not cancel_id or args.get("order_id") != cancel_id):
                     ok, data = False, "CANCEL_NOT_REQUESTED: ask for explicit cancellation"
+                elif cuisine_request and (
+                    (name == "get_menu" and args.get("restaurant_id") not in cuisine_venues)
+                    or (name == "add_to_cart" and args.get("dish_id") not in cuisine_dishes)
+                ):
+                    ok, data = False, "CUISINE_REQUIRED: search the requested cuisine first"
                 elif name not in offered_names:
                     ok, data = False, ("NOT_CONFIRMED: place_order is not available until the user explicitly "
                                        "confirms a preview." if name == "place_order" else f"unknown tool {name}")
@@ -543,8 +569,12 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
                     continue
                 last_error = None
                 if name == "search_restaurants":
+                    cuisine_venues.update(r["restaurant_id"] for r in data["restaurants"])
+                    cuisine_dishes.update(d["dish_id"] for r in data["restaurants"] for d in r["matching_dishes"])
                     options = [(r["name"], d) for r in data["restaurants"] for d in r["matching_dishes"]]
                 if name == "get_menu" and not local:
+                    if data["is_open"]:
+                        cuisine_dishes.update(d["dish_id"] for d in data["dishes"])
                     options = [(data["name"], d) for d in data["dishes"]] if data["is_open"] else []
                 if name == "view_cart":
                     verified_action = summarize(name, True, data)
