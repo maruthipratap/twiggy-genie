@@ -19,6 +19,14 @@ Deadline 27 December 23:59 IST. Baseline ec1ef79. Main includes the authenticate
 
 ## December 23 follow-up
 
-53 local tests passed, including mixed-language edits, raw consent checks, mocked HTTP 429 and rolling provider limits. The blueprint now uses auto mode. Without a hosting key it stays local. Verify model usage on the hosted chat after configuring the secret. The earlier 36/40 report measures the local planner only.
+53 local tests passed, including mixed-language edits, raw consent checks, mocked HTTP 429 and rolling provider limits. The blueprint now uses auto mode. Without a hosting key it stays local. Model usage was verified after configuration. The earlier 36/40 report measures the local planner only.
 
 Render served 8fc6612. A Bengaluru dosa edit and swap yielded ₹343, ₹686 and ₹572 with zero orders. In a separate cart a ₹600 conversational cap blocked doubling ₹343 chilli paneer. GET /api/cart confirmed one unchanged portion. Hyderabad returned no matching paneer in the hosted search, so use the Bengaluru dosa for the rehearsal.
+
+## Live Gemini check
+
+On 23 December 2026 the Render deployment at a600e8c served a fresh Bengaluru vegetarian test profile with a ₹500 default budget and peanut exclusion. The request was “Order a spicy vegetarian dosa under 300 that arrives within 30 minutes, no peanuts. Show the preview.”
+
+The stream reported planner=model, 4 model calls, 6,397 prompt tokens, 151 completion tokens and 11,232 ms server latency. Client chat time was 12.34 seconds. The agent searched, added and previewed one Mysore Masala Dosa (Regular) from Sweet Corner 85 for ₹272 with a 23-minute ETA. Separate API reads confirmed a ₹272 cart and zero orders. The test stopped before confirmation.
+
+This single smoke test is separate from the earlier 36/40 hosted local run and 2/2 Codespace Gemini sample. No full Gemini success rate is available.

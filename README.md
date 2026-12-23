@@ -4,7 +4,7 @@ Order from the official India AI Open food catalogue through a browser conversat
 
 [Open Twiggy Genie](https://twiggy-genie-qnqt.onrender.com/) · [Health check](https://twiggy-genie-qnqt.onrender.com/health) · [Public Streamable HTTP endpoint](https://twiggy-genie-qnqt.onrender.com/mcp)
 
-**Release status** The hosted 40-intent report used the local natural-language planner over MCP with Render PostgreSQL. Gemini was tested separately in Codespaces. The free service may need 50 seconds or longer to wake. Open the health check before connecting. The free database expires January 22, 2027. Export or migrate before that date. Use demo data only. See [project status](PROJECT_STATUS.md), [architecture](ARCHITECTURE.md) and [walkthrough](WALKTHROUGH.md).
+**Release status** The hosted 40-intent report used the local natural-language planner over MCP with Render PostgreSQL. The public chat now uses Gemini 2.5 Flash in auto mode with a local fallback. A separate [live check](PROJECT_STATUS.md#live-gemini-check) verified model usage after activation. The free service may need 50 seconds or longer to wake. Open the health check before connecting. The free database expires January 22, 2027. Export or migrate before that date. Use demo data only. See [project status](PROJECT_STATUS.md), [architecture](ARCHITECTURE.md) and [walkthrough](WALKTHROUGH.md).
 
 ## Run in Codespaces
 
@@ -87,7 +87,7 @@ python -m scripts.checkout_smoke http://127.0.0.1:8000
 
 For a model-only run restart the server with GENIE_MODE=model and a configured key. Default auto mode falls back on first-step provider errors only. It never restarts a partially executed tool sequence.
 
-To reproduce the hosted run without an LLM, set BASE to the public URL above and use the command below. For Gemini, point BASE at your own model-enabled server. That run uses paid model calls. Review provider pricing and quotas first. Set LLM_MODEL, LLM_PRICE_IN and LLM_PRICE_OUT to match the server and prices per million tokens. Run from backend with the same environment as the server.
+For a no-cost planner run, point BASE at your own server started with GENIE_MODE=local. The public deployment now uses auto mode and can incur API charges. For a model-only benchmark use a separate GENIE_MODE=model server with sufficient quota. Check local_turns in the results before attributing a score to Gemini. Review provider pricing and quotas first. Set LLM_MODEL, LLM_PRICE_IN and LLM_PRICE_OUT to match the server and prices per million tokens. Run from backend with the same environment as the server.
 
 ~~~bash
 python -m scripts.run_evals --base "$BASE" --n 40 --out ../evals/current

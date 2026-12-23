@@ -32,3 +32,7 @@ Open https://twiggy-genie-qnqt.onrender.com/health before the demo. Sign up with
 ## Hinglish rehearsal
 
 Use the three messages in the README with a fresh vegetarian Bengaluru cart and ₹900 profile budget. The hosted local run showed ₹343 for Masala Dosa (Combo), ₹686 for two and ₹572 for two Idli Sambar portions. Watch the preview change each time. “yes dikhao” must never place an order. The confirmation check reads the original message before any translated phrase can authorize checkout. If the provider is unavailable before its first tool call, auto mode can switch to the local parser. After any action the agent avoids restarting the sequence, so a second add cannot occur from a fallback replay.
+
+## Showing live model usage
+
+Use a fresh Bengaluru vegetarian account with peanut excluded. Try the request in the [live Gemini check](PROJECT_STATUS.md#live-gemini-check). In the chat stream inspect the final done event for planner, llm_calls and usage. A local response can follow a failed provider request, so a positive call count alone does not establish model success. Explain the 36/40 local evaluation separately. Use simulated data and allow time for the free instance to wake up.
