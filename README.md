@@ -1,5 +1,7 @@
 # Twiggy Genie
 
+[M1–M6 readiness review and live verification commands](READINESS.md)
+
 [Local planner results](evals/dec24/local/results.md) on 24 December 2026 at commit 18c000b — 36/40 official tasks passed, 0 measured cart constraint violations, 5/5 confirmation checks, 2.83 mean tool calls, 0.12 s median and 0.36 s p95 latency, $0 model cost. Cases 5, 6, 15 and 29 remain failures. The [offer audit](evals/dec24/local/offers.json) found zero complete numbered offers to inspect, so recommendation accuracy is unmeasured.
 
 Order from the official India AI Open food catalogue through a browser conversation or an authenticated Streamable HTTP MCP client. Orders and delivery are simulated.

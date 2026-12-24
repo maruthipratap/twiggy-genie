@@ -90,3 +90,7 @@ After fixing the local parser, run python -m scripts.browse_smoke http://127.0.0
 ## 24 December outage regression
 
 Auto mode recovered before a tool call (503) and after a cart change (429). A repeated yes produced one matching order. All six browse cases, 15 ordering scenarios and 70 unit tests passed in Codespaces. Outage injection is local only. The partial real Gemini result remains unchanged.
+
+## 24 December 2026 · Public MCP review
+
+Local and public checks passed for profile persistence, all four evaluation diets, combined search limits and cross-account REST and MCP isolation. CI now runs the identity suite on a seeded server. The local planner reproduced 36/40 with 5/5 confirmation checks and zero measured cart violations. See [remaining gaps and reproduction steps](READINESS.md).

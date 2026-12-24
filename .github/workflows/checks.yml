@@ -29,6 +29,7 @@ jobs:
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/health
           curl -fsS http://127.0.0.1:8000/ | grep -q 'Twiggy Genie'
           python -m scripts.mcp_smoke http://127.0.0.1:8000
+          python -m scripts.identity_smoke http://127.0.0.1:8000
           python -m scripts.browse_smoke http://127.0.0.1:8000
           python -m scripts.checkout_smoke http://127.0.0.1:8000
           python -m scripts.delivery_smoke http://127.0.0.1:8000

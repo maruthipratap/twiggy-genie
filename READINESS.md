@@ -1,0 +1,33 @@
+# Twiggy Genie readiness review · 24 December 2026
+
+The public checks used synthetic accounts on [Render](https://twiggy-genie-qnqt.onrender.com). The local suite used SQLite and the local planner. The checks below sample specific behaviours. Hidden judge tasks remain unknown.
+
+## What the public checks establish
+
+**M1 · Authentication.** Signup, address update and fresh login preserved the diet, allergens, city and budget. Each of the four diets produced a distinct account through POST /api/eval/token with only the token field in the response.
+
+**M2 · Commerce.** For the Bengaluru city default, R001 is 8.734 km from the mean restaurant coordinates. D0001 takes 10 minutes to prepare plus round(5 + 3 × 8.734) minutes for delivery. It appeared at 41 minutes, ₹343 and 4.7 stars. Tightening any limit by one minute, one rupee or 0.1 stars excluded it. Switching cuisine or requiring spice level 5 also excluded it. This fixture assumes the official seed and default courier settings. The live SSE stream emitted PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED in order. Requests without authentication returned 401 and a different account received 404.
+
+**M3 · MCP.** The Python SDK used Streamable HTTP at /mcp. The eight required tools were present. A second client with the same profile saw an empty cart and could neither spend the first preview nor track or cancel the resulting order. The owner still placed and cancelled successfully. REST history and detail checks also isolated the accounts.
+
+**M5 · Guardrails.** The public smoke checks exercised R007 description sanitization, an ingredient conflict, budget checks, invalid, stale and replayed previews, and the second acknowledgement for ₹2,401. These examples do not establish safety for every possible prompt.
+
+## Local agent and scoring evidence
+
+**M4 · Genie.** The local run passed 70 Python tests, 15 ordering scenarios and six browsing checks covering 12 offers. The separate browsing checks matter because the 40-task run yielded no complete numbered offers for its offer audit. Recommendation quality beyond that sample remains unmeasured.
+
+**M6 · Evaluation.** A fresh local replay reproduced [36/40](evals/dec24/local/results.md), zero measured cart violations, 5/5 confirmation checks and 2.83 average tool calls. Median and p95 latency were 0.14 s and 0.31 s in this rerun, with $0 model cost. Cases 5, 6, 15 and 29 still count as failures. The [Gemini run](evals/dec24/model/) passed four of five attempted cases before rate limiting stopped the run. The remaining 35 were untested. Keep those measurements separate.
+
+## Reproduce the public checks
+
+Run from the repository root with backend dependencies installed. These commands create synthetic users and simulated orders. The identity test cancels its order. Allow several minutes for delivery. The lifecycle flag skips the chat and repeat-order portion to avoid provider calls.
+
+~~~bash
+cd backend
+base=https://twiggy-genie-qnqt.onrender.com
+python -m scripts.mcp_smoke "$base"
+python -m scripts.identity_smoke "$base"
+python -m scripts.delivery_smoke "$base" --lifecycle-only
+~~~
+
+Before judging, rehearse the preferred desktop client and physical microphone if demonstrating voice. Check provider quota and cost before a longer Gemini run. Use the [walkthrough](WALKTHROUGH.md) for the demo.

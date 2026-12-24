@@ -7,8 +7,8 @@ import httpx
 from scripts.run_evals import stream_chat
 
 
-def check(base):
-    with httpx.Client(timeout=20) as client:
+def check(base, lifecycle_only=False):
+    with httpx.Client(timeout=150 if lifecycle_only else 20) as client:
         def account():
             profile = dict(city="Bengaluru", diet="veg", allergens=["peanut"], budget=900)
             return client.post(base + "/api/eval/token", json=profile).raise_for_status().json()["token"]
@@ -33,6 +33,8 @@ def check(base):
                     statuses.append(event["status"])
                     print(event["status"], flush=True)
         assert statuses == ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"]
+        if lifecycle_only:
+            return
         for user in (other, token):
             events, _ = stream_chat(client, base, user, "my usual")
             assert events[-1]["llm_calls"] == 0
@@ -49,4 +51,4 @@ def check(base):
 
 
 if __name__ == "__main__":
-    check(sys.argv[1])
+    check(sys.argv[1], lifecycle_only="--lifecycle-only" in sys.argv[2:])

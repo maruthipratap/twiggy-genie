@@ -105,3 +105,7 @@ Try show spicy options under 300 with a Bengaluru vegetarian profile. The local 
 ## If the provider fails during the demo
 
 Show the cart before retrying any edit. Explain that a provider failure says nothing about whether the last MCP operation succeeded. Demonstrate the difference using python -m scripts.outage_smoke in backend. A completed add is followed by a new preview. A failed model call before any tools can use local planning. Show the quantity and order count, and distinguish this simulated test from the partial Gemini evaluation.
+
+## Demonstrating isolation in one minute
+
+Run the identity command in [the readiness review](READINESS.md). Open backend/scripts/identity_smoke.py and point out that both clients have the same diet, budget, city and allergens. They sign in as distinct users. Show INVALID_CONFIRMATION on the second session, then successful placement by the first. This proves that rejecting the other user also preserved the legitimate preview. Show the empty REST history and failed tracking and cancellation for the second user. The owner cancels the simulated order at the end.
