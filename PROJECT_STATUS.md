@@ -70,3 +70,7 @@ The model-only run revealed a cuisine change during a follow-up search and a mis
 For common protein-and-dish names, repeated searches and menu views must retain the requested dish name. Two scripted substitution tests passed. The final local evaluation still passed 36/40 with 5/5 confirmation flows. This parser supports a bounded set of expressions and is not a general semantic guarantee.
 
 The fresh model-only benchmark stopped at 31/40 on HTTP 503. It recorded 20 successes and 4/4 confirmation flows. A separate review found 12 unsuitable numbered offers in four failed cases even though the cart metric was zero. Both Gemini attempts and the post-fix local run are under evals/dec23. Estimated combined Gemini cost was $0.0675. No paid post-fix rerun was made.
+
+## External checkout rehearsal
+
+The expanded SDK test passed locally and on Render, including a changed cart, the ₹2,401 acknowledgement gate, an empty order history before acknowledgement and cancellation. Browser language switching and speech mocks passed. No physical microphone was used.

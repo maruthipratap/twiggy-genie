@@ -19,6 +19,38 @@ async def call(s, name, **args):
     return r.isError, payload
 
 
+async def check_large_cart():
+    """Simulate two distinct approvals in a fresh competition test account."""
+    profile = dict(diet="veg", allergens=["peanut"], city="Bengaluru", budget=3000)
+    async with httpx.AsyncClient(timeout=30) as client:
+        response = await client.post(f"{BASE}/api/eval/token", json=profile)
+        token = response.raise_for_status().json()["token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        async with streamablehttp_client(f"{BASE}/mcp", headers=headers) as (rd, wr, _):
+            async with ClientSession(rd, wr) as session:
+                await session.initialize()
+                err, cart = await call(session, "add_to_cart", dish_id="D0001", quantity=1)
+                assert not err and cart["total"] == 343
+                err, first = await call(session, "preview_order")
+                assert not err and first["total"] == 343
+                err, cart = await call(session, "add_to_cart", dish_id="D0001", mode="set", quantity=7)
+                assert not err and cart["total"] == 2401
+                err, reason = await call(session, "place_order", confirmation_id=first["confirmation_id"])
+                assert err and "CART_CHANGED" in reason
+                err, updated = await call(session, "preview_order")
+                assert not err and updated["total"] == 2401 and updated["needs_high_value_ack"]
+                ticket = updated["confirmation_id"]
+                err, reason = await call(session, "place_order", confirmation_id=ticket)
+                assert err and "HIGH_VALUE_NOT_ACKNOWLEDGED" in reason
+                history = await client.get(f"{BASE}/api/orders", headers=headers)
+                assert history.raise_for_status().json() == []
+                err, order = await call(session, "place_order", confirmation_id=ticket, high_value_ack=True)
+                assert not err and order["total"] == 2401
+                err, cancelled = await call(session, "cancel_order", order_id=order["order_id"])
+                assert not err and cancelled["status"] == "CANCELLED"
+                print("MCP large cart passed: stale preview rejected, second approval required, order cancelled")
+
+
 async def main():
     # unauthenticated -> real HTTP 401
     r = httpx.post(f"{BASE}/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
@@ -75,6 +107,7 @@ async def main():
             assert err and "CONFIRMATION_USED" in msg
             err, cancelled = await call(s, "cancel_order", order_id=order["order_id"])
             assert not err and cancelled["status"] == "CANCELLED"
+    await check_large_cart()
     print("SMOKE OK")
 
 

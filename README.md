@@ -49,11 +49,13 @@ The response is {"token":"..."}. Each request creates a new account. Accepted di
 
 A missing bearer receives HTTP 401. Business failures use tool errors such as ALLERGEN_CONFLICT, BUDGET_EXCEEDED, RESTAURANT_CLOSED, CART_CHANGED and CONFIRMATION_USED. Preview IDs are account-bound, single-use and expire after ten minutes by default. See ARCHITECTURE.md for the transaction and prompt-injection controls.
 
-Run the SDK smoke test from backend with the server running. This creates a fresh eval user and places and cancels a simulated order.
+Run the SDK smoke test from backend with the server running.
 
 ~~~bash
 python -m scripts.mcp_smoke "$BASE"
 ~~~
+
+This SDK test creates two disposable profiles and places and cancels simulated orders. The second profile has a ₹3,000 cap. Its ₹343 preview becomes invalid after a quantity edit. A fresh ₹2,401 preview must require a separate high-value acknowledgement. Before sending it, the test verifies that order history is still empty. No real payments or model calls are involved.
 
 ## Deployment
 
@@ -120,7 +122,7 @@ The latest active order streams into chat through GET /api/orders/{order_id}/eve
 
 ## Voice and language
 
-On a supported browser choose English (India) or Hindi, tap Dictate, review the editable draft and press Send. Browser recognition may process speech remotely. No audio is uploaded to Twiggy. Read aloud is optional and speaks assistant replies using the browser voice. The typed workflow stays available. Try “cart dikhao”, “pehla wala”, “इसे दो कर दो” or “मेरा ऑर्डर कहाँ है?”. Support is phrase-based. Confirm only after reviewing the latest preview. Use synthetic demo information.
+On a supported browser choose **English (IN)** or **हिन्दी**, tap **Dictate**, review the editable draft and press Send. Browser recognition may process speech remotely. No audio is uploaded to Twiggy. Read aloud is optional and speaks assistant replies using the browser voice. The typed workflow stays available. Try “cart dikhao”, “pehla wala”, “इसे दो कर दो” or “मेरा ऑर्डर कहाँ है?”. Support is phrase-based. Confirm only after reviewing the latest preview. Use synthetic demo information.
 
 ## Group orders with host approval
 

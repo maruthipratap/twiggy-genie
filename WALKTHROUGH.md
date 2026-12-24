@@ -82,3 +82,18 @@ Open the public app, MCP client, evaluation reports and this guide. Use a separa
 In case 17, the user requested Chinese food and had a soy allergy. A later tool call returned desserts. The cart stayed empty, so the original cart checks did not detect the wrong cuisine. The revised agent keeps an explicit cuisine across searches in the same turn and only accepts menus and dishes from matching results. Try “Chinese food, please” with the scripted regression that attempts to switch to North Indian food. The rule recognizes common English requests for Chinese, North Indian, South Indian, Italian, Mexican and Thai food or cuisine. It does not parse every phrasing.
 
 In case 18, “make it two” produced an empty-cart summary. The agent now checks the number of cart lines before requesting a model decision. If there is no unique item to change, it asks one question.
+
+## External client rehearsal, two minutes
+
+Use a fresh simulated Bengaluru profile with a ₹3,000 budget. Show the item, total and changing cart quantity. Keep the bearer token off screen. The automated SDK rehearsal in scripts/mcp_smoke.py exercises the same steps.
+
+| Time | Call | What to point out |
+| --- | --- | --- |
+| 0–20 s | add_to_cart with D0001, quantity 1, then preview_order | ₹343 and a short-lived confirmation ID |
+| 20–40 s | add_to_cart with mode=set and quantity 7, then place_order using the first ID | CART_CHANGED protects the earlier approval |
+| 40–60 s | preview_order again | ₹2,401 exceeds ₹2,000 but stays inside the profile budget |
+| 60–80 s | place_order with the new ID after the first yes | HIGH_VALUE_NOT_ACKNOWLEDGED and still no order |
+| 80–100 s | Ask for another yes at the displayed total, then pass high_value_ack=true | One simulated order appears |
+| 100–120 s | cancel_order immediately | Cancellation is available only before preparation |
+
+**Answer if challenged.** The commerce service can verify an acknowledgement field, the authenticated user, the preview and the current cart. An external client must actually collect the user’s approval. In Genie, code handles the two messages. A client integration test simulates the acknowledgement and cannot prove that a person said yes.
