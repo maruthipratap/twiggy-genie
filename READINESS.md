@@ -1,4 +1,5 @@
 # Twiggy Genie readiness review · 24 December 2026
+[Submission and case evidence](SUBMISSION.md) · 24 December 2026. Offline replay 36/40, including 7/8 on cases 27–34. The historical Gemini subset remains unarchived.
 
 The public checks used synthetic accounts on [Render](https://twiggy-genie-qnqt.onrender.com). The local suite used SQLite and the local planner. The checks below sample specific behaviours. Hidden judge tasks remain unknown.
 

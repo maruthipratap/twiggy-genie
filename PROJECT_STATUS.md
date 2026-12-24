@@ -1,6 +1,7 @@
 # Twiggy Genie | 23 December 2026 IST
+[Submission and case evidence](SUBMISSION.md) · 24 December 2026. Offline replay 36/40, including 7/8 on cases 27–34. The historical Gemini subset remains unarchived.
 
-Deadline 27 December 23:59 IST. Baseline ec1ef79. Main includes the authenticated chat and benchmark. The swap update adds an atomic replacement operation.
+Public deadline 26 December 23:59 IST. Baseline ec1ef79. Main includes the authenticated chat and benchmark. The swap update adds an atomic replacement operation.
 
 | Area | Verified in the Codespace | Remaining |
 |---|---|---|

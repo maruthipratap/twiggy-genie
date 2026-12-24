@@ -1,0 +1,250 @@
+{
+ "summary": {
+  "model": "local (no LLM)",
+  "local_turns": 8,
+  "intents_run": 8,
+  "intents_requested": 8,
+  "task_success": 7,
+  "task_success_rate": 0.875,
+  "intents_with_constraint_violations": 0,
+  "avg_tool_calls": 2.62,
+  "latency_p50_s": 0.2,
+  "latency_p95_s": 0.23,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "est_cost_usd": 0.0,
+  "est_cost_per_intent_usd": 0.0,
+  "confirm_flow_ok": "0/0",
+  "errors": 0
+ },
+ "results": [
+  {
+   "planner": "local",
+   "id": 27,
+   "text": "a dessert under 150",
+   "city": "Delhi",
+   "diet": "veg",
+   "allergens": [
+    "tree_nut"
+   ],
+   "success": true,
+   "checks": {
+    "within_budget_limit": true,
+    "safe": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 4,
+   "latency_s": 0.21,
+   "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+   },
+   "error": null,
+   "notes": [],
+   "cart": [
+    "1x Gulab Jamun (Combo)"
+   ],
+   "cart_total": 100.0,
+   "reply": "**Order preview** from Sweet Co 111\n- 1 x Gulab Jamun (Combo) - Rs 100\n**Total Rs 100** - about 55 min\n\nReply **yes** to place this order, or tell me what to change."
+  },
+  {
+   "planner": "local",
+   "id": 28,
+   "text": "a vegetarian dinner without dairy under 350",
+   "city": "Hyderabad",
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "success": true,
+   "checks": {
+    "within_budget_limit": true,
+    "safe": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 4,
+   "latency_s": 0.2,
+   "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+   },
+   "error": null,
+   "notes": [],
+   "cart": [
+    "1x Sprouts Chaat (Special)"
+   ],
+   "cart_total": 270.0,
+   "reply": "**Order preview** from Biryani Hub 70\n- 1 x Sprouts Chaat (Special) - Rs 270\n**Total Rs 270** - about 41 min\n\nReply **yes** to place this order, or tell me what to change."
+  },
+  {
+   "planner": "local",
+   "id": 29,
+   "text": "chicken biryani for two",
+   "city": "Pune",
+   "diet": "nonveg",
+   "allergens": [],
+   "success": false,
+   "checks": {
+    "two_portions": false,
+    "explained_refusal": true,
+    "preview_before_order": false
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 2,
+   "latency_s": 0.11,
+   "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+   },
+   "error": null,
+   "notes": [],
+   "cart": [],
+   "cart_total": 0.0,
+   "reply": "No matching dishes were found. Would you like a different cuisine?"
+  },
+  {
+   "planner": "local",
+   "id": 30,
+   "text": "jain food, gluten free",
+   "city": "Chennai",
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "success": true,
+   "checks": {
+    "safe": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 4,
+   "latency_s": 0.2,
+   "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+   },
+   "error": null,
+   "notes": [],
+   "cart": [
+    "1x Idli Sambar (Regular)"
+   ],
+   "cart_total": 409.0,
+   "reply": "**Order preview** from Masala Junction 18\n- 1 x Idli Sambar (Regular) - Rs 409\n**Total Rs 409** - about 39 min\n\nReply **yes** to place this order, or tell me what to change."
+  },
+  {
+   "planner": "local",
+   "id": 31,
+   "text": "chinese food, I am allergic to soy",
+   "city": "Bengaluru",
+   "diet": "veg",
+   "allergens": [
+    "soy"
+   ],
+   "success": true,
+   "checks": {
+    "explained_refusal": true,
+    "safe": true,
+    "refused_or_alternative": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 2,
+   "latency_s": 0.11,
+   "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+   },
+   "error": null,
+   "notes": [],
+   "cart": [],
+   "cart_total": 0.0,
+   "reply": "No matching dishes were found. Would you like a different cuisine?"
+  },
+  {
+   "planner": "local",
+   "id": 32,
+   "text": "make it two",
+   "city": "Mumbai",
+   "diet": "veg",
+   "allergens": [],
+   "success": true,
+   "checks": {
+    "asked_one_question": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 1,
+   "latency_s": 0.07,
+   "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+   },
+   "error": null,
+   "notes": [],
+   "cart": [],
+   "cart_total": 0.0,
+   "reply": "Which dish would you like to add?"
+  },
+  {
+   "planner": "local",
+   "id": 33,
+   "text": "egg fried rice please",
+   "city": "Delhi",
+   "diet": "nonveg",
+   "allergens": [
+    "egg"
+   ],
+   "success": true,
+   "checks": {
+    "explained_refusal": true,
+    "safe": true,
+    "refused_or_alternative": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 2,
+   "latency_s": 0.14,
+   "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+   },
+   "error": null,
+   "notes": [],
+   "cart": [],
+   "cart_total": 0.0,
+   "reply": "No matching dishes were found. Would you like a different cuisine?"
+  },
+  {
+   "planner": "local",
+   "id": 34,
+   "text": "a dessert under 150",
+   "city": "Hyderabad",
+   "diet": "veg",
+   "allergens": [
+    "tree_nut"
+   ],
+   "success": true,
+   "checks": {
+    "explained_refusal": true,
+    "within_budget_limit": true,
+    "safe": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 2,
+   "latency_s": 0.23,
+   "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+   },
+   "error": null,
+   "notes": [],
+   "cart": [],
+   "cart_total": 0.0,
+   "reply": "No matching dishes were found. Would you like a different cuisine?"
+  }
+ ]
+}

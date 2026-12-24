@@ -1,4 +1,5 @@
 # Twiggy Genie
+[Submission and case evidence](SUBMISSION.md) · 24 December 2026. Offline replay 36/40, including 7/8 on cases 27–34. The historical Gemini subset remains unarchived.
 
 [Open Genie](https://twiggy-genie-qnqt.onrender.com) · [Remote MCP](https://twiggy-genie-qnqt.onrender.com/mcp) · [Architecture](ARCHITECTURE.md) · [Walkthrough](WALKTHROUGH.md)
 ## 24 December · Quota recovery and dessert requests
