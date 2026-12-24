@@ -31,3 +31,7 @@ python -m scripts.delivery_smoke "$base" --lifecycle-only
 ~~~
 
 Before judging, rehearse the preferred desktop client and physical microphone if demonstrating voice. Check provider quota and cost before a longer Gemini run. Use the [walkthrough](WALKTHROUGH.md) for the demo.
+
+## Independent client rehearsal
+
+24 December 2026 · MCP Inspector CLI 2.20.0 discovered input and output schemas for all eight required tools on Render. All eight calls succeeded using one fresh evaluation account across separate CLI connections. The simulated ₹343 order was placed, tracked and cancelled. No LLM calls were needed.

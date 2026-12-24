@@ -109,3 +109,14 @@ Show the cart before retrying any edit. Explain that a provider failure says not
 ## Demonstrating isolation in one minute
 
 Run the identity command in [the readiness review](READINESS.md). Open backend/scripts/identity_smoke.py and point out that both clients have the same diet, budget, city and allergens. They sign in as distinct users. Show INVALID_CONFIRMATION on the second session, then successful placement by the first. This proves that rejecting the other user also preserved the legitimate preview. Show the empty REST history and failed tracking and cancellation for the second user. The owner cancels the simulated order at the end.
+
+## Live Inspector rehearsal
+
+Use MCP Inspector with the [README](README.md) token example and Streamable HTTP at https://twiggy-genie-qnqt.onrender.com/mcp. Keep the bearer header private. Use one fresh account throughout.
+
+1. List the tools. Call search_restaurants with query Mysore Masala Dosa and max_price 343. Check R001 with get_menu.
+2. Call add_to_cart with dish_id D0001 and quantity 1. Check view_cart for ₹343.
+3. Call preview_order and show the summary. Pause for an explicit yes. Only then pass the returned confirmation_id to place_order.
+4. Use the returned order_id for track_order and cancel_order while still PLACED. Confirm CANCELLED.
+
+The 24 December rehearsal used Inspector CLI 2.20.0. Each invocation opened a new connection, so the cart and confirmation had to survive reconnects for the same user.
