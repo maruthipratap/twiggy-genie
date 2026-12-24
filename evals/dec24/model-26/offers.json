@@ -1,0 +1,26 @@
+{
+  "numbered_offers_checked": 9,
+  "flagged_intents": 1,
+  "issues": {
+    "20": [
+      {
+        "offer": "Pani Puri at Spice Point 50 · Rs 136",
+        "problems": [
+          "wrong cuisine"
+        ]
+      },
+      {
+        "offer": "Pav Bhaji at Spice Point 50 · Rs 136",
+        "problems": [
+          "wrong cuisine"
+        ]
+      },
+      {
+        "offer": "Pani Puri (Special) at Spice Point 50 · Rs 136",
+        "problems": [
+          "wrong cuisine"
+        ]
+      }
+    ]
+  }
+}

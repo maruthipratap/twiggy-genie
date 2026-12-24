@@ -517,3 +517,18 @@ def test_yes_after_rejected_edit_cannot_order_or_start_search(monkeypatch):
     assert "quantity" in history[-1]["content"] and not orders_of(user)
     run(user, history, state, "preview my order", llm)
     assert state["pending_confirmation"] and state["pending_total"] == 120
+
+
+@pytest.mark.parametrize("request_text", ["a dessert under 150", "show me desserts please"])
+def test_dessert_request_survives_model_retry(request_text):
+    model = ScriptedLLM([
+        tc("search_restaurants", {"cuisine": "desserts"}),
+        tc("search_restaurants", {"cuisine": "street food"}),
+        tc("get_menu", {"restaurant_id": "r1"}),
+        tc("add_to_cart", {"dish_id": "d1"}), text("Added"),
+    ])
+    events = run(new_user(), [], {}, request_text, model)
+    searches = [e["args"] for e in events if e["type"] == "tool_call" and e["name"] == "search_restaurants"]
+    assert [s.get("cuisine") for s in searches] == ["dessert", "dessert"]
+    assert [e["ok"] for e in events if e["type"] == "tool_result"] == [True, True, False, False]
+    assert not any(e["type"] == "preview" for e in events)

@@ -1,8 +1,13 @@
 # Twiggy Genie
 
-[Gemini 2.5 Flash report](evals/dec24/model-replay/results.md) on SQLite at 6d63e8c, before the budget follow-up fix. Two disjoint batches covered IDs 1–9 and 10–17. The first stopped on a 503 and the second on rate limiting. Both errors count as failures. The combined report uses the original rows, with no retries or substitutions. One turn was classified local. IDs 18–40 were untested.
+[Open Genie](https://twiggy-genie-qnqt.onrender.com) · [Remote MCP](https://twiggy-genie-qnqt.onrender.com/mcp) · [Architecture](ARCHITECTURE.md) · [Walkthrough](WALKTHROUGH.md)
+## 24 December · Quota recovery and dessert requests
 
-11/17 passed with zero measured cart violations, 3/3 confirmation checks, 3.59 mean tool calls, 9.43 s median and 28.96 s p95 latency. Estimated model cost was $0.0339. The [offer audit](evals/dec24/model-replay/offers.json) checked six numbered offers and flagged none. Case 16 offered choices without satisfying the task and remains a failure.
+[Gemini evaluation across three batches](evals/dec24/model-26/results.md) recorded 18/26 successes, 4/4 confirmation checks, zero measured cart violations, 3.38 mean tool calls, 7.92 s median and 17.83 s p95 latency. Estimated cost was $0.0496. Three turns were classified local. IDs 1–17 used 6d63e8c and IDs 18–26 used 2f0d302. All three runtime errors count as failures. The provider rate-limited case 26, leaving 27–40 untested in model mode.
+
+[Offer review](evals/dec24/model-26/offers.json) flagged three of nine offers, all on case 20. A broader search returned street food for a dessert request. That failure remains in the report. Two scripted model tests now verify that retries retain the dessert filter and unrelated menu and cart calls fail. The fix still needs a fresh Gemini run.
+
+[Auto mode under simulated quota exhaustion](evals/dec24/quota/results.md) scored 36/40 with 5/5 confirmation checks and zero measured cart violations. A local HTTP server returned 429 once and the planner handled all 40 cases locally. No numbered offers were produced. Reproduce from backend with `python -m scripts.outage_smoke --quota-replay /tmp/twiggy-quota`.
 
 [M1–M6 readiness review and live verification commands](READINESS.md)
 

@@ -454,6 +454,9 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
             r"(chinese|south indian|north indian|italian|mexican|thai) (?:food|cuisine)(?:$|[, .?])",
             phrase,
         )
+        # The catalogue labels dessert venues as Desserts. Keep this filter on retries.
+        if not cuisine_request and not re.search(r"(?:no|not|without|avoid|skip) (?:a |any )?desserts?", phrase):
+            cuisine_request = re.search(r"(?<![a-z])(dessert)s?(?![a-z])", phrase)
         # Preserve both parts of a specific dish when a model retries a broad search.
         dish_request = re.fullmatch(
             r"(?:please )?(?:(?:order|get|show|find|i want) (?:me )?)?(?:[0-9]+ )?"

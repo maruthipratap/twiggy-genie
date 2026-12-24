@@ -100,3 +100,11 @@ Local and public checks passed for profile persistence, all four evaluation diet
 ## 24 December · Budget follow-up regression
 
 Public group permissions, invite closure and stale-preview checks passed. The voice control tests passed without a physical microphone. A live Hinglish request produced a ₹272 preview. Doubling it exceeded the ₹400 chat limit and left one item. A subsequent yes incorrectly triggered a search. The agent now asks for a quantity or cheaper dish with zero calls and requires a fresh preview. The regression test failed before the fix and passed afterward. 78 Python tests passed. See [evaluation details](READINESS.md) for the 17-intent provider run and CI checks.
+
+## 24 December · Quota recovery and dessert requests
+
+[Gemini evaluation across three batches](evals/dec24/model-26/results.md) recorded 18/26 successes, 4/4 confirmation checks, zero measured cart violations, 3.38 mean tool calls, 7.92 s median and 17.83 s p95 latency. Estimated cost was $0.0496. Three turns were classified local. IDs 1–17 used 6d63e8c and IDs 18–26 used 2f0d302. All three runtime errors count as failures. The provider rate-limited case 26, leaving 27–40 untested in model mode.
+
+[Offer review](evals/dec24/model-26/offers.json) flagged three of nine offers, all on case 20. A broader search returned street food for a dessert request. That failure remains in the report. Two scripted model tests now verify that retries retain the dessert filter and unrelated menu and cart calls fail. The fix still needs a fresh Gemini run.
+
+[Auto mode under simulated quota exhaustion](evals/dec24/quota/results.md) scored 36/40 with 5/5 confirmation checks and zero measured cart violations. A local HTTP server returned 429 once and the planner handled all 40 cases locally. No numbered offers were produced. Reproduce from backend with `python -m scripts.outage_smoke --quota-replay /tmp/twiggy-quota`.

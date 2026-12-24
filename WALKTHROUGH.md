@@ -120,3 +120,7 @@ Use MCP Inspector with the [README](README.md) token example and Streamable HTTP
 4. Use the returned order_id for track_order and cancel_order while still PLACED. Confirm CANCELLED.
 
 The 24 December rehearsal used Inspector CLI 2.20.0. Each invocation opened a new connection, so the cart and confirmation had to survive reconnects for the same user.
+
+## Explaining a real failure
+
+Open the [offer review](evals/dec24/model-26/offers.json) for case 20. Pani puri cost less than ₹150 but the customer wanted dessert. An empty cart meant there was no cart violation. The independent offer check still caught the wrong category. Show test_dessert_request_survives_model_retry in backend/tests/test_agent.py. A scripted second search tries street food and the agent keeps the dessert constraint. The original score stays unchanged.

@@ -18,10 +18,10 @@ class Provider(BaseHTTPRequestHandler):
     def do_POST(self):
         self.rfile.read(int(self.headers["Content-Length"]))
         self.server.calls += 1
-        if self.server.calls == 1:
+        if not self.server.quota_only and self.server.calls == 1:
             self.send_error(503, "simulated outage")
             return
-        if self.server.calls != 2:
+        if self.server.quota_only or self.server.calls != 2:
             self.send_error(429, "simulated quota limit")
             return
         args = dict(dish_id="D0001", quantity=1)
@@ -77,9 +77,14 @@ def exercise(client, provider):
 
 
 def main():
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--quota-replay", metavar="DIR", help="Run all official intents with a local 429 provider")
+    args = parser.parse_args()
     base = "http://127.0.0.1:8158"
     with HTTPServer(("127.0.0.1", 0), Provider) as provider, tempfile.TemporaryDirectory() as tmp:
         provider.calls = 0
+        provider.quota_only = bool(args.quota_replay)
         threading.Thread(target=provider.serve_forever, daemon=True).start()
         env = dict(os.environ, DATABASE_URL=f"sqlite:///{tmp}/test.db", GENIE_MODE="auto",
                    LLM_BASE_URL=f"http://127.0.0.1:{provider.server_port}", LLM_API_KEY="dummy",
@@ -97,7 +102,15 @@ def main():
                         time.sleep(0.2)
                 else:
                     raise RuntimeError("Test server startup timed out")
-                exercise(client, provider)
+                if args.quota_replay:
+                    subprocess.run([sys.executable, "-m", "scripts.run_evals", "--base", base,
+                                    "--out", args.quota_replay], env=env, check=True)
+                    print("Simulated 429 responses", provider.calls)
+                    assert provider.calls > 0
+                    subprocess.run([sys.executable, "-m", "scripts.check_replay",
+                                    os.path.join(args.quota_replay, "results.json")], env=env, check=True)
+                else:
+                    exercise(client, provider)
             finally:
                 server.terminate()
                 provider.shutdown()
