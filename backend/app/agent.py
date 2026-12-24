@@ -314,6 +314,20 @@ def _trim(messages: list[dict]) -> None:
             del messages[0]
 
 
+def distinct_choices(options):
+    # Keep the first ranked listing for each displayed venue, dish and price.
+    seen = set()
+    choices = []
+    for venue, dish in options:
+        key = (venue.casefold(), dish["name"].casefold(), dish["price"])
+        if key not in seen:
+            seen.add(key)
+            choices.append((venue, dish))
+        if len(choices) == 3:
+            break
+    return choices
+
+
 def normalize_order(text):
     """Translate narrow ordering phrases. Never translate a phrase into consent."""
     # Only translate complete commands and known food terms. Never strip a negation.
@@ -659,9 +673,10 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
             if direct and usual:
                 options = [(r["name"], r["matching_dishes"][0]) for r in data["restaurants"]
                            if r["matching_dishes"]]
-            state["suggestions"] = [d["dish_id"] for _, d in options[:3]]
+            options = distinct_choices(options)
+            state["suggestions"] = [d["dish_id"] for _, d in options]
             choices = [f"{i}. {d['name']} at {r} · Rs {d['price']:g} · {d['eta_minutes']} min"
-                       for i, (r, d) in enumerate(options[:3], 1)]
+                       for i, (r, d) in enumerate(options, 1)]
             final_text = ("\n".join(choices) + "\nWhich would you like?" if choices else
                           "No matching dishes were found. Would you like a different cuisine?")
             if direct and usual:

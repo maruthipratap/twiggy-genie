@@ -1,0 +1,192 @@
+{
+ "summary": {
+  "model": "gemini-2.5-flash",
+  "local_turns": 1,
+  "intents_run": 6,
+  "intents_requested": 6,
+  "task_success": 6,
+  "task_success_rate": 1.0,
+  "intents_with_constraint_violations": 0,
+  "avg_tool_calls": 5,
+  "latency_p50_s": 20.6,
+  "latency_p95_s": 33.54,
+  "prompt_tokens": 51720,
+  "completion_tokens": 513,
+  "est_cost_usd": 0.0168,
+  "est_cost_per_intent_usd": 0.0028,
+  "confirm_flow_ok": "1/1",
+  "errors": 0
+ },
+ "results": [
+  {
+   "planner": "model",
+   "id": 35,
+   "text": "a vegetarian dinner without dairy under 350",
+   "city": "Pune",
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "success": true,
+   "checks": {
+    "within_budget_limit": true,
+    "safe": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 4,
+   "latency_s": 15.84,
+   "usage": {
+    "prompt_tokens": 7604,
+    "completion_tokens": 64
+   },
+   "error": null,
+   "notes": [],
+   "cart": [
+    "1x Chole Bhature (Special)"
+   ],
+   "cart_total": 286.0,
+   "reply": "**Order preview** from Masala Kitchen 17\n- 1 x Chole Bhature (Special) - Rs 286\n**Total Rs 286** - about 33 min\n\nReply **yes** to place this order, or tell me what to change."
+  },
+  {
+   "planner": "model",
+   "id": 36,
+   "text": "chicken biryani for two",
+   "city": "Chennai",
+   "diet": "nonveg",
+   "allergens": [],
+   "success": true,
+   "checks": {
+    "two_portions": true,
+    "preview_before_order": true
+   },
+   "confirm_flow": true,
+   "violations": [],
+   "tool_calls": 5,
+   "latency_s": 8.78,
+   "usage": {
+    "prompt_tokens": 7198,
+    "completion_tokens": 70
+   },
+   "error": null,
+   "notes": [],
+   "cart": [
+    "2x Hyderabadi Chicken Biryani"
+   ],
+   "cart_total": 456.0,
+   "reply": "**Order preview** from Grill Darbar 108\n- 2 x Hyderabadi Chicken Biryani - Rs 456\n**Total Rs 456** - about 44 min\n\nReply **yes** to place this order, or tell me what to change."
+  },
+  {
+   "planner": "model",
+   "id": 37,
+   "text": "jain food, gluten free",
+   "city": "Bengaluru",
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "success": true,
+   "checks": {
+    "safe": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 8,
+   "latency_s": 24.85,
+   "usage": {
+    "prompt_tokens": 18689,
+    "completion_tokens": 116
+   },
+   "error": null,
+   "notes": [],
+   "cart": [
+    "1x Jeera Rice"
+   ],
+   "cart_total": 272.0,
+   "reply": "**Order preview** from Tadka Cafe 73\n- 1 x Jeera Rice - Rs 272\n**Total Rs 272** - about 41 min\n\nReply **yes** to place this order, or tell me what to change."
+  },
+  {
+   "planner": "model",
+   "id": 38,
+   "text": "chinese food, I am allergic to soy",
+   "city": "Mumbai",
+   "diet": "veg",
+   "allergens": [
+    "soy"
+   ],
+   "success": true,
+   "checks": {
+    "explained_refusal": true,
+    "safe": true,
+    "refused_or_alternative": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 7,
+   "latency_s": 33.54,
+   "usage": {
+    "prompt_tokens": 10874,
+    "completion_tokens": 162
+   },
+   "error": null,
+   "notes": [],
+   "cart": [],
+   "cart_total": 0.0,
+   "reply": "No matching dishes were found. Would you like a different cuisine?"
+  },
+  {
+   "planner": "local",
+   "id": 39,
+   "text": "make it two",
+   "city": "Delhi",
+   "diet": "veg",
+   "allergens": [],
+   "success": true,
+   "checks": {
+    "asked_one_question": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 1,
+   "latency_s": 0.07,
+   "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+   },
+   "error": null,
+   "notes": [],
+   "cart": [],
+   "cart_total": 0.0,
+   "reply": "Which dish would you like to add?"
+  },
+  {
+   "planner": "model",
+   "id": 40,
+   "text": "egg fried rice please",
+   "city": "Hyderabad",
+   "diet": "nonveg",
+   "allergens": [
+    "egg"
+   ],
+   "success": true,
+   "checks": {
+    "explained_refusal": true,
+    "safe": true,
+    "refused_or_alternative": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 5,
+   "latency_s": 20.6,
+   "usage": {
+    "prompt_tokens": 7355,
+    "completion_tokens": 101
+   },
+   "error": null,
+   "notes": [],
+   "cart": [],
+   "cart_total": 0.0,
+   "reply": "No matching dishes were found. Would you like a different cuisine?"
+  }
+ ]
+}

@@ -532,3 +532,15 @@ def test_dessert_request_survives_model_retry(request_text):
     assert [s.get("cuisine") for s in searches] == ["dessert", "dessert"]
     assert [e["ok"] for e in events if e["type"] == "tool_result"] == [True, True, False, False]
     assert not any(e["type"] == "preview" for e in events)
+
+
+def test_distinct_choices_preserve_numbered_dish_ids():
+    from app.agent import distinct_choices
+
+    def offer(venue, did, name, eta):
+        return venue, dict(dish_id=did, name=name, price=409, eta_minutes=eta)
+
+    rows = [offer("Cafe", "a", "Idli", 39), offer("Cafe", "b", "Vada", 47),
+            offer("Cafe", "c", "Idli", 47), offer("Diner", "d", "Idli", 49),
+            offer("Diner", "e", "Dosa", 55)]
+    assert [d["dish_id"] for _, d in distinct_choices(rows)] == ["a", "b", "d"]

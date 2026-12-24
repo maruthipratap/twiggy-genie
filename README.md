@@ -3,9 +3,13 @@
 [Open Genie](https://twiggy-genie-qnqt.onrender.com) · [Remote MCP](https://twiggy-genie-qnqt.onrender.com/mcp) · [Architecture](ARCHITECTURE.md) · [Walkthrough](WALKTHROUGH.md)
 ## 24 December · Quota recovery and dessert requests
 
-[Gemini evaluation across three batches](evals/dec24/model-26/results.md) recorded 18/26 successes, 4/4 confirmation checks, zero measured cart violations, 3.38 mean tool calls, 7.92 s median and 17.83 s p95 latency. Estimated cost was $0.0496. Three turns were classified local. IDs 1–17 used 6d63e8c and IDs 18–26 used 2f0d302. All three runtime errors count as failures. The provider rate-limited case 26, leaving 27–40 untested in model mode.
+[Gemini evaluation across three batches](evals/dec24/model-26/results.md) recorded 18/26 successes, 4/4 confirmation checks, zero measured cart violations, 3.38 mean tool calls, 7.92 s median and 17.83 s p95 latency. Estimated cost was $0.0496. Three turns were classified local. IDs 1–17 used 6d63e8c and IDs 18–26 used 2f0d302. All three runtime errors count as failures. The provider rate-limited case 26, ending that batch.
 
-[Offer review](evals/dec24/model-26/offers.json) flagged three of nine offers, all on case 20. A broader search returned street food for a dessert request. That failure remains in the report. Two scripted model tests now verify that retries retain the dessert filter and unrelated menu and cart calls fail. The fix still needs a fresh Gemini run.
+[Offer review](evals/dec24/model-26/offers.json) flagged three of nine offers, all on case 20. A broader search returned street food for a dessert request. That failure remains in the report. Two scripted model tests now verify that retries retain the dessert filter and unrelated menu and cart calls fail.
+
+[Follow-up at b7960c3](evals/dec24/model-tail/results.md) covered IDs 35–40. All six passed with zero measured cart violations, five calls on average, 20.6 s median latency, 33.54 s p95 and $0.0168 estimated usage. Three produced previews, two returned no match and one asked a local clarification. The single confirmation check passed. There were no numbered offers to audit.
+
+The temporary report for the earlier continuation disappeared on restart. Observed passes were 27, 28 and 31–34. Pune had no chicken biryani for 29. Case 30 showed Jain suggestions without a cart and failed. These observations are excluded from saved metrics. Case 20 returned no match on retest, consistent with no Mumbai dessert venue. Its original failure stands. The agent now removes duplicate venue, dish and price combinations before numbering choices and saving their IDs. All 81 Python tests passed after this change.
 
 [Auto mode under simulated quota exhaustion](evals/dec24/quota/results.md) scored 36/40 with 5/5 confirmation checks and zero measured cart violations. A local HTTP server returned 429 once and the planner handled all 40 cases locally. No numbered offers were produced. Reproduce from backend with `python -m scripts.outage_smoke --quota-replay /tmp/twiggy-quota`.
 
