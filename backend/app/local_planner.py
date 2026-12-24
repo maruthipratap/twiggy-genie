@@ -160,7 +160,7 @@ def plan(text, profile, cart, cap, previous):
         r"(?:without|no|allergic to|avoid) [a-z_]+|[a-z_]+[ -]free\b", " ", query
     )
     query = re.sub(
-        r"\b(?:for the office|for (?:\d+|one|two|three|four|five)|less spicy|not spicy|i am|i want|get me|show me|order|something|please|a|an|the|food|lunch|breakfast|dinner|meal|veg|vegetarian|jain|spicy|light|mild|that|arrives|in|add|find|suggest|recommend|options|browse|from)\b",
+        r"\b(?:for the office|for (?:\d+|one|two|three|four|five)|less spicy|not spicy|i am|i want|get me|show(?: me)?|order|something|please|a|an|the|food|lunch|breakfast|dinner|meal|veg|vegetarian|jain|spicy|light|mild|that|arrives|in|add|find|suggest|recommend|options|browse|from)\b",
         " ",
         query,
     )

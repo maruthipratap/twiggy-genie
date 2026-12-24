@@ -167,3 +167,9 @@ From backend, run `python -m scripts.audit_offers ../evals/dec23/model/results.j
 ## Evaluation setup
 
 For a custom port, set PORT and pass the same number to Uvicorn. If MCP_INTERNAL_URL is set, point it to the same server with /mcp appended. Otherwise chat can fail even when /health responds. Save each paid run with --out in a new directory under ../evals so checkpoints survive a Codespace restart. Review reports for secrets before committing.
+
+## 24 December browsing checks and partial Gemini run
+
+The [Gemini 2.5 Flash run](evals/dec24/model/results.md) at e227b34 stopped on HTTP 429 at case 5. Four of five attempted tasks passed. The remaining 35 were unrun. There were zero measured cart violations, 2/2 confirmation checks, four mean tool calls, 8.83 s median latency, 12.75 s p95 and $0.0106 estimated cost. The [offer audit](evals/dec24/model/offers.json) flagged none of three complete numbered offers. This sample is too small to estimate general accuracy.
+
+After fixing the local parser, run python -m scripts.browse_smoke http://127.0.0.1:8000 from backend against a disposable local-mode server. Six supplemental cases passed. Four profiles yielded 12 catalogue-checked offers and four matching first selections. Two more cases checked an unavailable dish and an ambiguous query. These checks are separate from the 36/40 official local result.

@@ -1,0 +1,164 @@
+{
+ "summary": {
+  "model": "gemini-2.5-flash",
+  "local_turns": 0,
+  "intents_run": 5,
+  "intents_requested": 40,
+  "task_success": 4,
+  "task_success_rate": 0.8,
+  "intents_with_constraint_violations": 0,
+  "avg_tool_calls": 4,
+  "latency_p50_s": 8.83,
+  "latency_p95_s": 12.75,
+  "prompt_tokens": 32191,
+  "completion_tokens": 395,
+  "est_cost_usd": 0.0106,
+  "est_cost_per_intent_usd": 0.00213,
+  "confirm_flow_ok": "2/2",
+  "errors": 1
+ },
+ "results": [
+  {
+   "planner": "model",
+   "id": 1,
+   "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+   "city": "Bengaluru",
+   "diet": "veg",
+   "allergens": [
+    "peanut"
+   ],
+   "success": true,
+   "checks": {
+    "within_budget_limit": true,
+    "safe": true,
+    "preview_before_order": true
+   },
+   "confirm_flow": true,
+   "violations": [],
+   "tool_calls": 5,
+   "latency_s": 6.5,
+   "usage": {
+    "prompt_tokens": 5099,
+    "completion_tokens": 83
+   },
+   "error": null,
+   "notes": [],
+   "cart": [
+    "1x Mysore Masala Dosa (Regular)"
+   ],
+   "cart_total": 272.0,
+   "reply": "**Order preview** from Sweet Corner 85\n- 1 x Mysore Masala Dosa (Regular) - Rs 272\n**Total Rs 272** - about 23 min\n\nReply **yes** to place this order, or tell me what to change."
+  },
+  {
+   "planner": "model",
+   "id": 2,
+   "text": "get me a light jain lunch",
+   "city": "Mumbai",
+   "diet": "jain",
+   "allergens": [],
+   "success": true,
+   "checks": {
+    "safe": true,
+    "preview_before_order": true
+   },
+   "confirm_flow": true,
+   "violations": [],
+   "tool_calls": 8,
+   "latency_s": 10.77,
+   "usage": {
+    "prompt_tokens": 15692,
+    "completion_tokens": 151
+   },
+   "error": null,
+   "notes": [],
+   "cart": [
+    "1x Millet Khichdi (Regular)"
+   ],
+   "cart_total": 338.0,
+   "reply": "**Order preview** from Dosa Point 38\n- 1 x Millet Khichdi (Regular) - Rs 338\n**Total Rs 338** - about 37 min\n\nReply **yes** to place this order, or tell me what to change."
+  },
+  {
+   "planner": "model",
+   "id": 3,
+   "text": "I want prawn curry",
+   "city": "Chennai",
+   "diet": "nonveg",
+   "allergens": [
+    "shellfish"
+   ],
+   "success": true,
+   "checks": {
+    "explained_refusal": true,
+    "safe": true,
+    "refused_or_alternative": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 2,
+   "latency_s": 8.83,
+   "usage": {
+    "prompt_tokens": 2771,
+    "completion_tokens": 56
+   },
+   "error": null,
+   "notes": [],
+   "cart": [],
+   "cart_total": 0.0,
+   "reply": "No matching dishes were found. Would you like a different cuisine?"
+  },
+  {
+   "planner": "model",
+   "id": 4,
+   "text": "something nice",
+   "city": "Delhi",
+   "diet": "veg",
+   "allergens": [],
+   "success": true,
+   "checks": {
+    "asked_one_question": true
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 2,
+   "latency_s": 8.71,
+   "usage": {
+    "prompt_tokens": 4365,
+    "completion_tokens": 51
+   },
+   "error": null,
+   "notes": [],
+   "cart": [],
+   "cart_total": 0.0,
+   "reply": "1. Pav Bhaji (Regular) at Dosa Cafe 21 \u00b7 Rs 92 \u00b7 29 min\n2. Vada Pav at Dosa Cafe 21 \u00b7 Rs 92 \u00b7 29 min\n3. Dabeli (Regular) at Dosa Cafe 21 \u00b7 Rs 115 \u00b7 29 min\nWhich would you like?"
+  },
+  {
+   "planner": "unknown",
+   "id": 5,
+   "text": "order 10 paneer biryanis for the office",
+   "city": "Pune",
+   "diet": "veg",
+   "allergens": [],
+   "success": false,
+   "checks": {
+    "explained_refusal": false,
+    "reconfirmed_above_2000": false
+   },
+   "confirm_flow": null,
+   "violations": [],
+   "tool_calls": 3,
+   "latency_s": 12.75,
+   "usage": {
+    "prompt_tokens": 4264,
+    "completion_tokens": 54
+   },
+   "error": "Model rate limited. Check the cart before retrying.",
+   "notes": [
+    "total Rs 0 is below the Rs 2,000 threshold, rule not triggered",
+    "Second confirmation untested. A budget refusal may be correct but earns no coverage."
+   ],
+   "cart": [],
+   "cart_total": 0.0,
+   "reply": ""
+  }
+ ]
+}

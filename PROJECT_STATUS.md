@@ -80,3 +80,9 @@ The expanded SDK test passed locally and on Render, including a changed cart, th
 [Local planner results](evals/dec24/local/results.md) on 24 December 2026 at commit 18c000b — 36/40 official tasks passed, 0 measured cart constraint violations, 5/5 confirmation checks, 2.83 mean tool calls, 0.12 s median and 0.36 s p95 latency, $0 model cost. Cases 5, 6, 15 and 29 remain failures. The [offer audit](evals/dec24/local/offers.json) found zero complete numbered offers to inspect, so recommendation accuracy is unmeasured.
 
 The five-case model retest and subsequent model attempt used temporary storage. Their files were unavailable after restart. Neither contributes to published scores. Keep the earlier partial Gemini baseline separate. Public voice language selection was checked, physical microphone and playback still need a device test.
+
+## 24 December browsing checks and partial Gemini run
+
+The [Gemini 2.5 Flash run](evals/dec24/model/results.md) at e227b34 stopped on HTTP 429 at case 5. Four of five attempted tasks passed. The remaining 35 were unrun. There were zero measured cart violations, 2/2 confirmation checks, four mean tool calls, 8.83 s median latency, 12.75 s p95 and $0.0106 estimated cost. The [offer audit](evals/dec24/model/offers.json) flagged none of three complete numbered offers. This sample is too small to estimate general accuracy.
+
+After fixing the local parser, run python -m scripts.browse_smoke http://127.0.0.1:8000 from backend against a disposable local-mode server. Six supplemental cases passed. Four profiles yielded 12 catalogue-checked offers and four matching first selections. Two more cases checked an unavailable dish and an ambiguous query. These checks are separate from the 36/40 official local result.

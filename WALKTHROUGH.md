@@ -99,3 +99,5 @@ Use a fresh simulated Bengaluru profile with a ₹3,000 budget. Show the item, t
 **Answer if challenged.** The commerce service can verify an acknowledgement field, the authenticated user, the preview and the current cart. An external client must actually collect the user’s approval. In Genie, code handles the two messages. A client integration test simulates the acknowledgement and cannot prove that a person said yes.
 
 When presenting the 24 December run, show the local planner label, the four misses and the zero offer sample. Explain why a safe refusal can still fail task completion. Use the separate partial report for Gemini.
+
+Try show spicy options under 300 with a Bengaluru vegetarian profile. The local planner formerly searched for the literal word show. It now handles both show and show me. Point out the empty cart before choosing first, then verify the matching dish and no placed order.
