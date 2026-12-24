@@ -101,3 +101,7 @@ Use a fresh simulated Bengaluru profile with a ₹3,000 budget. Show the item, t
 When presenting the 24 December run, show the local planner label, the four misses and the zero offer sample. Explain why a safe refusal can still fail task completion. Use the separate partial report for Gemini.
 
 Try show spicy options under 300 with a Bengaluru vegetarian profile. The local planner formerly searched for the literal word show. It now handles both show and show me. Point out the empty cart before choosing first, then verify the matching dish and no placed order.
+
+## If the provider fails during the demo
+
+Show the cart before retrying any edit. Explain that a provider failure says nothing about whether the last MCP operation succeeded. Demonstrate the difference using python -m scripts.outage_smoke in backend. A completed add is followed by a new preview. A failed model call before any tools can use local planning. Show the quantity and order count, and distinguish this simulated test from the partial Gemini evaluation.

@@ -20,6 +20,7 @@ jobs:
       - run: python -m scripts.offline_checks
       - run: python -m scripts.verify_catalogue
       - run: python -m pytest -q
+      - run: python -m scripts.outage_smoke
       - run: python -m scripts.bootstrap
       - run: |
           GENIE_MODE=local ORDER_STEP_SECONDS=3,3,3,3 python -m uvicorn app.main:app --port 8000 &

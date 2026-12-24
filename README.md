@@ -173,3 +173,9 @@ For a custom port, set PORT and pass the same number to Uvicorn. If MCP_INTERNAL
 The [Gemini 2.5 Flash run](evals/dec24/model/results.md) at e227b34 stopped on HTTP 429 at case 5. Four of five attempted tasks passed. The remaining 35 were unrun. There were zero measured cart violations, 2/2 confirmation checks, four mean tool calls, 8.83 s median latency, 12.75 s p95 and $0.0106 estimated cost. The [offer audit](evals/dec24/model/offers.json) flagged none of three complete numbered offers. This sample is too small to estimate general accuracy.
 
 After fixing the local parser, run python -m scripts.browse_smoke http://127.0.0.1:8000 from backend against a disposable local-mode server. Six supplemental cases passed. Four profiles yielded 12 catalogue-checked offers and four matching first selections. Two more cases checked an unavailable dish and an ambiguous query. These checks are separate from the 36/40 official local result.
+
+## Reproduce a provider outage
+
+From backend, run `python -m scripts.outage_smoke` with port 8158 free. The test starts a temporary SQLite database, a local HTTP provider and the real chat and MCP application in auto mode. It uses a dummy key. No Gemini calls are made.
+
+A 503 before the first tool call lets the local planner handle browsing. A 429 after adding one dosa requires different handling. Repeating the add would change the cart twice, so Genie requests a fresh preview. The test checks the cart after “make it two” and verifies two consecutive “yes” messages produce exactly one simulated order matching that preview. During the 60-second cooldown it runs six browsing checks and 15 ordering scenarios and verifies the provider request count stays fixed. These supplemental checks do not contribute to the official intent score.
