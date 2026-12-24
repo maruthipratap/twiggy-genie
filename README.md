@@ -1,5 +1,7 @@
 # Twiggy Genie
 
+[Local planner results](evals/dec24/local/results.md) on 24 December 2026 at commit 18c000b — 36/40 official tasks passed, 0 measured cart constraint violations, 5/5 confirmation checks, 2.83 mean tool calls, 0.12 s median and 0.36 s p95 latency, $0 model cost. Cases 5, 6, 15 and 29 remain failures. The [offer audit](evals/dec24/local/offers.json) found zero complete numbered offers to inspect, so recommendation accuracy is unmeasured.
+
 Order from the official India AI Open food catalogue through a browser conversation or an authenticated Streamable HTTP MCP client. Orders and delivery are simulated.
 
 [Open Twiggy Genie](https://twiggy-genie-qnqt.onrender.com/) · [Health check](https://twiggy-genie-qnqt.onrender.com/health) · [Public Streamable HTTP endpoint](https://twiggy-genie-qnqt.onrender.com/mcp)
@@ -161,3 +163,7 @@ Gemini returned HTTP 503 on case 1 in the initial attempt and case 31 in the fre
 **Recommendation quality.** The original cart and order metrics reported zero violations in the fresh Gemini run. A [separate check of 24 numbered offers](evals/dec23/model/offers.json) flagged 12 offers across four failed intents. IDs 10 and 17 showed the wrong cuisine. IDs 15 and 29 showed the wrong dish. These issues explain why a zero cart violation count cannot establish that all recommendations were suitable. No scores were revised.
 
 From backend, run `python -m scripts.audit_offers ../evals/dec23/model/results.json` to reproduce the review. It matches complete numbered offers by restaurant, dish and displayed price against the official catalog. If several entries match, it flags a problem on any of them. It cannot check arbitrary prose or truncated lines. The original reports remain unchanged.
+
+## Evaluation setup
+
+For a custom port, set PORT and pass the same number to Uvicorn. If MCP_INTERNAL_URL is set, point it to the same server with /mcp appended. Otherwise chat can fail even when /health responds. Save each paid run with --out in a new directory under ../evals so checkpoints survive a Codespace restart. Review reports for secrets before committing.

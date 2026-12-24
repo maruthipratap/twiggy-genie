@@ -74,3 +74,9 @@ The fresh model-only benchmark stopped at 31/40 on HTTP 503. It recorded 20 succ
 ## External checkout rehearsal
 
 The expanded SDK test passed locally and on Render, including a changed cart, the ₹2,401 acknowledgement gate, an empty order history before acknowledgement and cancellation. Browser language switching and speech mocks passed. No physical microphone was used.
+
+## 24 December verification
+
+[Local planner results](evals/dec24/local/results.md) on 24 December 2026 at commit 18c000b — 36/40 official tasks passed, 0 measured cart constraint violations, 5/5 confirmation checks, 2.83 mean tool calls, 0.12 s median and 0.36 s p95 latency, $0 model cost. Cases 5, 6, 15 and 29 remain failures. The [offer audit](evals/dec24/local/offers.json) found zero complete numbered offers to inspect, so recommendation accuracy is unmeasured.
+
+The five-case model retest and subsequent model attempt used temporary storage. Their files were unavailable after restart. Neither contributes to published scores. Keep the earlier partial Gemini baseline separate. Public voice language selection was checked, physical microphone and playback still need a device test.
