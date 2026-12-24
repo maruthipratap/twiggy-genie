@@ -96,3 +96,7 @@ Auto mode recovered before a tool call (503) and after a cart change (429). A re
 Local and public checks passed for profile persistence, all four evaluation diets, combined search limits and cross-account REST and MCP isolation. CI now runs the identity suite on a seeded server. The local planner reproduced 36/40 with 5/5 confirmation checks and zero measured cart violations. See [remaining gaps and reproduction steps](READINESS.md).
 
 24 December 2026 · MCP Inspector CLI 2.20.0 discovered input and output schemas for all eight required tools on Render. All eight calls succeeded using one fresh evaluation account across separate CLI connections. The simulated ₹343 order was placed, tracked and cancelled. No LLM calls were needed.
+
+## 24 December · Budget follow-up regression
+
+Public group permissions, invite closure and stale-preview checks passed. The voice control tests passed without a physical microphone. A live Hinglish request produced a ₹272 preview. Doubling it exceeded the ₹400 chat limit and left one item. A subsequent yes incorrectly triggered a search. The agent now asks for a quantity or cheaper dish with zero calls and requires a fresh preview. The regression test failed before the fix and passed afterward. 78 Python tests passed. See [evaluation details](READINESS.md) for the 17-intent provider run and CI checks.

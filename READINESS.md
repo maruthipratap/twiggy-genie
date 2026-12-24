@@ -35,3 +35,11 @@ Before judging, rehearse the preferred desktop client and physical microphone if
 ## Independent client rehearsal
 
 24 December 2026 · MCP Inspector CLI 2.20.0 discovered input and output schemas for all eight required tools on Render. All eight calls succeeded using one fresh evaluation account across separate CLI connections. The simulated ₹343 order was placed, tracked and cancelled. No LLM calls were needed.
+
+## 24 December · Gemini evaluation and budget recovery
+
+[Gemini 2.5 Flash report](evals/dec24/model-replay/results.md) on SQLite at 6d63e8c, before the budget follow-up fix. Two disjoint batches covered IDs 1–9 and 10–17. The first stopped on a 503 and the second on rate limiting. Both errors count as failures. The combined report uses the original rows, with no retries or substitutions. One turn was classified local. IDs 18–40 were untested.
+
+11/17 passed with zero measured cart violations, 3/3 confirmation checks, 3.59 mean tool calls, 9.43 s median and 28.96 s p95 latency. Estimated model cost was $0.0339. The [offer audit](evals/dec24/model-replay/offers.json) checked six numbered offers and flagged none. Case 16 offered choices without satisfying the task and remains a failure.
+
+CI runs all 40 official intents locally and compares each result with the December 24 local baseline. It rejects missing cases, newly failing tasks, runtime errors, measured violations, flagged offers or lost confirmation coverage. The separate browsing tests cover recommendations when the replay produces no numbered offers.

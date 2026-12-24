@@ -375,6 +375,14 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
     cap = min(profile["budget"], state.get("max_total", profile["budget"]))
 
     # ---- code-level confirmation gate -------------------------------------------------------
+    # A reply to a rejected edit cannot approve an earlier preview.
+    rejected = state.pop("budget_rejected", False)
+    if rejected and raw_text.strip().lower().rstrip(".!") in ("yes", "haan", "yes please"):
+        text = "Which quantity or cheaper dish would you like? You can also ask to review your cart."
+        messages.extend([{"role": "user", "content": user_text}, {"role": "assistant", "content": text}])
+        yield {"type": "text", "text": text}
+        yield {"type": "done", "tool_calls": 0, "llm_calls": 0, "usage": usage}
+        return
     allow_place = False
     if state.get("pending_confirmation"):
         if re.fullmatch(r"\s*(?:yes|haan)(?:\s+(?:please|thanks))?[.!]*\s*", raw_text, re.I):
@@ -628,10 +636,12 @@ async def run_turn(profile: dict, messages: list[dict], state: dict, user_text: 
         if preview_this_turn is not None:
             final_text = format_preview(preview_this_turn) + "\n\nReply **yes** to place this order, or tell me what to change."
         elif last_error:
+            if last_error == "BUDGET_EXCEEDED":
+                state["budget_rejected"] = True
             final_text = {
                 "ALLERGEN_CONFLICT": "I can't add that dish because of your allergen. Would you like another option?",
                 "DIET_CONFLICT": "That dish doesn't fit your diet. Which cuisine would you prefer?",
-                "BUDGET_EXCEEDED": f"That exceeds your Rs {cap:g} limit. Would you like a smaller portion?",
+                "BUDGET_EXCEEDED": f"That exceeds your Rs {cap:g} limit. Choose a smaller quantity or a cheaper dish, or ask to review your cart.",
                 "MULTI_RESTAURANT": "Your cart contains food from another restaurant. Start a new cart?",
                 "RESTAURANT_CLOSED": "That restaurant is closed. Should I check other restaurants?",
                 "CANNOT_CANCEL": "Preparation has started. This order can no longer be cancelled.",

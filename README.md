@@ -1,5 +1,9 @@
 # Twiggy Genie
 
+[Gemini 2.5 Flash report](evals/dec24/model-replay/results.md) on SQLite at 6d63e8c, before the budget follow-up fix. Two disjoint batches covered IDs 1–9 and 10–17. The first stopped on a 503 and the second on rate limiting. Both errors count as failures. The combined report uses the original rows, with no retries or substitutions. One turn was classified local. IDs 18–40 were untested.
+
+11/17 passed with zero measured cart violations, 3/3 confirmation checks, 3.59 mean tool calls, 9.43 s median and 28.96 s p95 latency. Estimated model cost was $0.0339. The [offer audit](evals/dec24/model-replay/offers.json) checked six numbered offers and flagged none. Case 16 offered choices without satisfying the task and remains a failure.
+
 [M1–M6 readiness review and live verification commands](READINESS.md)
 
 [Local planner results](evals/dec24/local/results.md) on 24 December 2026 at commit 18c000b — 36/40 official tasks passed, 0 measured cart constraint violations, 5/5 confirmation checks, 2.83 mean tool calls, 0.12 s median and 0.36 s p95 latency, $0 model cost. Cases 5, 6, 15 and 29 remain failures. The [offer audit](evals/dec24/local/offers.json) found zero complete numbered offers to inspect, so recommendation accuracy is unmeasured.

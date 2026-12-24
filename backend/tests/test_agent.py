@@ -499,3 +499,21 @@ def test_no_silent_substitution(request_text):
     reply = next(e["text"] for e in events if e["type"] == "text")
     assert "No matching dishes" in reply and "paneer" not in reply.lower()
     assert events[-1]["type"] == "done"
+
+
+def test_yes_after_rejected_edit_cannot_order_or_start_search(monkeypatch):
+    from app import config
+    from app.agent import LLMClient
+    monkeypatch.setattr(config, "GENIE_MODE", "local")
+    user = new_user(diet="veg", budget=500)
+    history, state = [], {}
+    llm = LLMClient(api_key="")
+    run(user, history, state, "order a masala dosa under 200", llm)
+    assert state["pending_total"] == 120
+    run(user, history, state, "make it two", llm)
+    assert not state.get("pending_confirmation")
+    events = run(user, history, state, "yes", llm)
+    assert events[-1]["tool_calls"] == events[-1]["llm_calls"] == 0
+    assert "quantity" in history[-1]["content"] and not orders_of(user)
+    run(user, history, state, "preview my order", llm)
+    assert state["pending_confirmation"] and state["pending_total"] == 120

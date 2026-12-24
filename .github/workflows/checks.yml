@@ -35,3 +35,5 @@ jobs:
           python -m scripts.delivery_smoke http://127.0.0.1:8000
           python -m scripts.group_smoke http://127.0.0.1:8000
           python -m pytest -q scripts/scenarios.py
+          python -m scripts.run_evals --base http://127.0.0.1:8000 --out "$RUNNER_TEMP/replay"
+          python -m scripts.check_replay "$RUNNER_TEMP/replay/results.json"
